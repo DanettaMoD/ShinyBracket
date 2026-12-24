@@ -1,0 +1,1644 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Echocalypse: Splendor Tournament Bracket Tool</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            obsidian: {
+              950: '#07080b',
+              900: '#0c0f15',
+              850: '#12161f',
+              800: '#181d28',
+              700: '#242b3b',
+            },
+            ceremony: {
+              gold: '#f59e0b',
+              amber: '#fbbf24',
+              crimson: '#ef4444',
+              scarlet: '#dc2626',
+            },
+          },
+          boxShadow: {
+            glowGold: '0 0 24px -4px rgba(245, 158, 11, 0.45)',
+            glowScarlet: '0 0 20px -4px rgba(239, 68, 68, 0.45)',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      background-color: #07080b;
+      background-image:
+        radial-gradient(circle at 15% 10%, rgba(220, 38, 38, 0.12), transparent 35%),
+        radial-gradient(circle at 85% 15%, rgba(245, 158, 11, 0.12), transparent 35%),
+        radial-gradient(circle at 50% 80%, rgba(245, 158, 11, 0.06), transparent 45%);
+      color: #f3f4f6;
+      font-family: 'Inter', sans-serif;
+    }
+
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0c0f15;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #242b3b;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #f59e0b;
+    }
+
+    .hex-badge {
+      clip-path: polygon(50% 0%, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%);
+    }
+
+    .glass-panel {
+      background: rgba(18, 22, 31, 0.85);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+
+    .champion-pedestal {
+      background: linear-gradient(145deg, rgba(245, 158, 11, 0.18), rgba(18, 22, 31, 0.95) 60%, rgba(220, 38, 38, 0.16));
+      border: 1px solid rgba(251, 191, 36, 0.6);
+      box-shadow: 0 0 36px -6px rgba(245, 158, 11, 0.45), inset 0 0 24px rgba(245, 158, 11, 0.12);
+    }
+
+    .connector-glow {
+      filter: drop-shadow(0 0 4px rgba(245, 158, 11, 0.8));
+    }
+
+    .toast-enter {
+      animation: toastIn 0.25s ease-out forwards;
+    }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(12px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased">
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-40 glass-panel border-b border-white/10">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-3">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <!-- Brand / Title -->
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-amber-500 to-red-600 flex items-center justify-center shadow-glowGold shrink-0">
+            <svg class="w-6 h-6 text-obsidian-950" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm14 3c0 .6-.4 1-1 1H6c-.6 0-1-.4-1-1v-1h14v1z"/>
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white">
+                Splendor Tournament — <span class="text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-amber-400 to-red-400">Shiny Ceremony</span>
+              </h1>
+              <button onclick="openModal('rulesModal')" title="Tournament Rules" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-white/5 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30 transition">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>
+                </svg>
+                Rules
+              </button>
+            </div>
+            <p class="text-xs text-gray-400 font-medium tracking-wide uppercase">Echocalypse: The Scarlet Covenant</p>
+          </div>
+        </div>
+
+        <!-- Stage Toggle Tabs (Matching In-Game UI) -->
+        <div class="flex items-center p-1 rounded-xl bg-obsidian-950/90 border border-white/10 self-start lg:self-auto">
+          <button id="tabExcellence" onclick="switchTab('excellence')" class="px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path d="M4 6h16M4 12h16M4 18h16"/>
+            </svg>
+            Excellence <span class="hidden sm:inline font-normal opacity-80">(Group Stage)</span>
+          </button>
+          <button id="tabDawn" onclick="switchTab('dawn')" class="px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path d="M12 3l2.4 5.2L20 9l-4 3.9.9 5.6L12 15.8 7.1 18.5 8 12.9 4 9l5.6-.8L12 3z"/>
+            </svg>
+            The Dawn <span class="hidden sm:inline font-normal opacity-80">(Grand Final)</span>
+          </button>
+        </div>
+
+        <!-- Utility Buttons -->
+        <div class="flex items-center flex-wrap gap-2">
+          <button onclick="openRosterModal()" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 transition flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            Roster (<span id="rosterCountBadge">0</span>)
+          </button>
+          <button onclick="openDiscordModal()" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 border border-indigo-500/40 transition flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028 14.09 14.09 0 0 0 1.226-1.994.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.061 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028z"/></svg>
+            Copy for Discord
+          </button>
+          <button onclick="openModal('pasteModal')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 transition flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+            Paste 1–64
+          </button>
+          <button onclick="copyShareCode()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-obsidian-800 hover:bg-obsidian-700 text-gray-200 border border-white/10 transition flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+            Share Code
+          </button>
+          <button onclick="exportJSON()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-obsidian-800 hover:bg-obsidian-700 text-gray-200 border border-white/10 transition">
+            Export JSON
+          </button>
+          <button onclick="openModal('importModal')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-obsidian-800 hover:bg-obsidian-700 text-gray-200 border border-white/10 transition">
+            Import JSON
+          </button>
+          <button onclick="openModal('resetModal')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-red-500/15 hover:bg-red-500/25 text-red-300 border border-red-500/30 transition">
+            Reset / Sample
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-6">
+
+    <!-- EXCELLENCE (GROUP STAGE) VIEW -->
+    <section id="viewExcellence" class="space-y-5">
+      <!-- Info & Group Selector Strip -->
+      <div class="glass-panel rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-semibold uppercase tracking-wider text-gray-400 mr-1">Filter Group:</span>
+          <button onclick="setGroupFilter('ALL')" id="filter-ALL" class="group-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold border transition">
+            All 8 Groups
+          </button>
+          <div id="groupFilterStrip" class="flex flex-wrap gap-1.5"></div>
+        </div>
+        <div class="flex items-center gap-3 text-xs text-gray-400 shrink-0">
+          <span id="groupProgressText" class="px-2.5 py-1 rounded-full bg-obsidian-950 border border-white/10 font-semibold text-amber-300">
+            0 / 8 Winners Crowned
+          </span>
+          <button onclick="autoPopulateDawn(true)" class="px-3 py-1.5 rounded-lg bg-gradient-to-r from-amber-500 to-red-500 hover:from-amber-400 hover:to-red-400 text-obsidian-950 font-bold text-xs shadow-glowGold transition">
+            Sync to The Dawn →
+          </button>
+        </div>
+      </div>
+
+      <!-- 8 Groups Grid -->
+      <div id="groupsGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4"></div>
+    </section>
+
+    <!-- THE DAWN (GRAND FINAL) VIEW -->
+    <section id="viewDawn" class="hidden space-y-5">
+      <div class="glass-panel rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base font-bold text-white flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-400 shadow-glowGold"></span>
+            The Dawn — Grand Final Bracket
+          </h2>
+          <p class="text-xs text-gray-400 mt-0.5">Click any player card in a matchup to advance them. Changes to Group Winners can be synced instantly.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="autoPopulateDawn(true)" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 transition flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+            Auto-Populate from Groups
+          </button>
+          <button onclick="clearDawnResults()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-obsidian-800 hover:bg-obsidian-700 text-gray-300 border border-white/10 transition">
+            Reset Final Picks
+          </button>
+        </div>
+      </div>
+
+      <!-- Symmetrical Tournament Bracket (Horizontal scroll on small screens) -->
+      <div class="glass-panel rounded-2xl p-4 sm:p-6 overflow-x-auto">
+        <div id="dawnBracket" class="min-w-[1060px] flex items-center justify-between gap-2 relative py-4">
+          <!-- Rendered dynamically by JS -->
+        </div>
+      </div>
+
+      <!-- Quick Pairing Legend -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+        <div class="glass-panel rounded-xl p-3 border-l-2 border-l-amber-400">
+          <div class="text-gray-400 font-medium">Left Top QF</div>
+          <div class="font-bold text-white mt-0.5">Afterglow vs Radiance</div>
+        </div>
+        <div class="glass-panel rounded-xl p-3 border-l-2 border-l-amber-400">
+          <div class="text-gray-400 font-medium">Left Bottom QF</div>
+          <div class="font-bold text-white mt-0.5">Dazzle vs Glitter</div>
+        </div>
+        <div class="glass-panel rounded-xl p-3 border-l-2 border-l-red-400">
+          <div class="text-gray-400 font-medium">Right Top QF</div>
+          <div class="font-bold text-white mt-0.5">Dew vs Blaze</div>
+        </div>
+        <div class="glass-panel rounded-xl p-3 border-l-2 border-l-red-400">
+          <div class="text-gray-400 font-medium">Right Bottom QF</div>
+          <div class="font-bold text-white mt-0.5">Jade vs Rainbow</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-white/5 py-4 text-center text-xs text-gray-500">
+    Splendor Tournament Bracket Tool • Auto-saved locally in your browser • Fan utility for <span class="text-gray-400 font-medium">Echocalypse: The Scarlet Covenant</span>
+  </footer>
+
+  <!-- MODAL: Paste 1-64 List -->
+  <div id="pasteModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="glass-panel rounded-2xl max-w-xl w-full p-6 border border-white/15 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold text-white">Paste Ranks #1–#64 List</h3>
+        <button onclick="closeModal('pasteModal')" class="text-gray-400 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+      <p class="text-xs text-gray-400 leading-relaxed">
+        Paste up to 64 lines below (one player per line). To include a guild/alliance tag, separate it with <code class="text-amber-300 bg-obsidian-950 px-1 rounded">|</code>, <code class="text-amber-300 bg-obsidian-950 px-1 rounded">,</code>, or <code class="text-amber-300 bg-obsidian-950 px-1 rounded">[Guild]</code>. Ranks are automatically sorted into the 8 Excellence groups.
+      </p>
+      <textarea id="pasteTextarea" rows="10" class="w-full rounded-xl bg-obsidian-950 border border-white/10 focus:border-amber-400 focus:outline-none p-3 text-xs font-mono text-gray-200 placeholder-gray-600" placeholder="Kuro | Witch Club&#10;[Sirius] Aether&#10;Vesper, Flame Alliance&#10;..."></textarea>
+      <div class="flex items-center justify-end gap-2">
+        <button onclick="closeModal('pasteModal')" class="px-4 py-2 rounded-lg text-xs font-semibold bg-obsidian-800 hover:bg-obsidian-700 text-gray-300 transition">Cancel</button>
+        <button onclick="applyPastedList()" class="px-4 py-2 rounded-lg text-xs font-bold bg-amber-500 hover:bg-amber-400 text-obsidian-950 transition">Apply to Ranks #1–#64</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Import JSON / Share Code -->
+  <div id="importModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="glass-panel rounded-2xl max-w-xl w-full p-6 border border-white/15 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold text-white">Import JSON / Share Code</h3>
+        <button onclick="closeModal('importModal')" class="text-gray-400 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+      <p class="text-xs text-gray-400">Paste either an exported JSON object or a Base64 Share Code to load a bracket.</p>
+      <textarea id="importTextarea" rows="8" class="w-full rounded-xl bg-obsidian-950 border border-white/10 focus:border-amber-400 focus:outline-none p-3 text-xs font-mono text-gray-200" placeholder='{"players": ...} or Share Code'></textarea>
+      <div class="flex items-center justify-end gap-2">
+        <button onclick="closeModal('importModal')" class="px-4 py-2 rounded-lg text-xs font-semibold bg-obsidian-800 hover:bg-obsidian-700 text-gray-300 transition">Cancel</button>
+        <button onclick="applyImport()" class="px-4 py-2 rounded-lg text-xs font-bold bg-amber-500 hover:bg-amber-400 text-obsidian-950 transition">Load Bracket</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Reset / Sample Data -->
+  <div id="resetModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="glass-panel rounded-2xl max-w-md w-full p-6 border border-white/15 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold text-white">Reset or Load Sample Data</h3>
+        <button onclick="closeModal('resetModal')" class="text-gray-400 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+      <p class="text-xs text-gray-400">Choose whether to load a populated sample tournament or clear all player names and bracket progress.</p>
+      <div class="flex flex-col gap-2.5 pt-2">
+        <button onclick="loadSampleData(); closeModal('resetModal')" class="w-full px-4 py-2.5 rounded-xl text-sm font-bold bg-amber-500 hover:bg-amber-400 text-obsidian-950 transition">
+          Load Sample Bracket (64 Players + Demo Winners)
+        </button>
+        <button onclick="clearAllData(); closeModal('resetModal')" class="w-full px-4 py-2.5 rounded-xl text-sm font-bold bg-red-500/20 hover:bg-red-500/30 text-red-300 border border-red-500/40 transition">
+          Clear All Slots (Blank #1–#64)
+        </button>
+        <button onclick="closeModal('resetModal')" class="w-full px-4 py-2 rounded-xl text-xs font-semibold text-gray-400 hover:text-white transition">
+          Cancel
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Official Rules -->
+  <div id="rulesModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="glass-panel rounded-2xl max-w-lg w-full p-6 border border-amber-500/30 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+          <h3 class="text-lg font-bold text-white">Splendor Tournament Rules</h3>
+        </div>
+        <button onclick="closeModal('rulesModal')" class="text-gray-400 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+      <div class="text-sm text-gray-300 space-y-3 leading-relaxed">
+        <p>
+          1. The <strong class="text-amber-300">top 64 players</strong> in the Starfire Tournament can participate in the Splendor Tournament, which is held on the last 2 days of the season.
+        </p>
+        <p>
+          2. The Splendor Tournament has 2 stages: <strong class="text-white">Group Stage (Excellence)</strong> and <strong class="text-white">Grand Final (The Dawn)</strong>.
+        </p>
+        <p>
+          3. The 64 players are divided into <strong class="text-white">8 groups of 8</strong> (Afterglow, Radiance, Dazzle, Glitter, Dew, Blaze, Jade, and Rainbow) and compete until the 8 group winners are decided.
+        </p>
+        <p>
+          4. The 8 group winners advance to <strong class="text-amber-300">The Dawn</strong> Grand Final bracket to compete for the title of <strong class="text-amber-400">Light Converger</strong>.
+        </p>
+      </div>
+      <div class="flex justify-end pt-2">
+        <button onclick="closeModal('rulesModal')" class="px-4 py-2 rounded-lg text-xs font-bold bg-amber-500 hover:bg-amber-400 text-obsidian-950 transition">Got it</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Saved Player Roster (CRUD + Direct Seed Assignment) -->
+  <div id="rosterModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="glass-panel rounded-2xl max-w-4xl w-full max-h-[90vh] flex flex-col border border-amber-500/30 shadow-2xl overflow-hidden">
+      <div class="px-6 py-4 border-b border-white/10 flex items-center justify-between bg-obsidian-900/90">
+        <div>
+          <h3 class="text-lg font-bold text-white flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+            Saved Player Roster
+          </h3>
+          <p class="text-xs text-gray-400 mt-0.5">Save players once, then assign or swap them into any #1–#64 seed slot anytime.</p>
+        </div>
+        <button onclick="closeModal('rosterModal')" class="text-gray-400 hover:text-white text-2xl leading-none">&times;</button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-5 flex-1">
+        <!-- Add / Edit Player Form -->
+        <div class="bg-obsidian-950/80 border border-white/10 rounded-xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h4 id="rosterFormTitle" class="text-xs font-bold uppercase tracking-wider text-amber-300">Add New Player</h4>
+            <button id="rosterCancelEditBtn" onclick="resetRosterForm()" class="hidden text-[11px] text-gray-400 hover:text-white">Cancel Edit</button>
+          </div>
+          <input type="hidden" id="rosterEditId" value="" />
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+            <input id="rosterNameInput" type="text" placeholder="Player Name *" class="rounded-lg bg-obsidian-900 border border-white/10 focus:border-amber-400 focus:outline-none px-3 py-2 text-xs text-white placeholder-gray-500" />
+            <input id="rosterGuildInput" type="text" placeholder="Guild / Alliance" class="rounded-lg bg-obsidian-900 border border-white/10 focus:border-amber-400 focus:outline-none px-3 py-2 text-xs text-white placeholder-gray-500" />
+            <input id="rosterNoteInput" type="text" placeholder="Power / Note (optional)" class="rounded-lg bg-obsidian-900 border border-white/10 focus:border-amber-400 focus:outline-none px-3 py-2 text-xs text-white placeholder-gray-500" />
+            <button onclick="saveRosterPlayer()" class="rounded-lg bg-amber-500 hover:bg-amber-400 text-obsidian-950 font-bold text-xs px-4 py-2 transition">
+              Save Player
+            </button>
+          </div>
+        </div>
+
+        <!-- Bulk Add & Sync Toolbar -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <input id="rosterSearchInput" type="text" oninput="renderRosterList()" placeholder="Search roster by name, guild, or note..." class="flex-1 rounded-lg bg-obsidian-950 border border-white/10 focus:border-amber-400 focus:outline-none px-3 py-2 text-xs text-white placeholder-gray-500" />
+          <div class="flex items-center gap-2 shrink-0">
+            <button onclick="toggleRosterBulk()" class="px-3 py-2 rounded-lg text-xs font-semibold bg-obsidian-800 hover:bg-obsidian-700 text-gray-200 border border-white/10 transition">
+              Bulk Add
+            </button>
+            <button onclick="syncBracketToRoster()" class="px-3 py-2 rounded-lg text-xs font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 transition">
+              Sync Current Bracket → Roster
+            </button>
+          </div>
+        </div>
+
+        <!-- Collapsible Bulk Add Box -->
+        <div id="rosterBulkBox" class="hidden bg-obsidian-950/80 border border-white/10 rounded-xl p-4 space-y-2.5">
+          <p class="text-[11px] text-gray-400">Paste one player per line (<code class="text-amber-300">Name | Guild</code> or <code class="text-amber-300">[Guild] Name</code> or just <code class="text-amber-300">Name</code>).</p>
+          <textarea id="rosterBulkTextarea" rows="4" class="w-full rounded-lg bg-obsidian-900 border border-white/10 focus:border-amber-400 focus:outline-none p-2.5 text-xs font-mono text-gray-200 placeholder-gray-600" placeholder="Kuro | Witch Club&#10;[Sirius] Aether"></textarea>
+          <div class="flex justify-end gap-2">
+            <button onclick="toggleRosterBulk()" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-gray-400 hover:text-white">Close</button>
+            <button onclick="applyRosterBulkAdd()" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 hover:bg-amber-400 text-obsidian-950 transition">Add to Roster</button>
+          </div>
+        </div>
+
+        <!-- Roster List Table -->
+        <div class="overflow-x-auto border border-white/10 rounded-xl bg-obsidian-950/50">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-white/10 bg-obsidian-900/80 text-[10px] uppercase tracking-wider text-gray-400">
+                <th class="px-3 py-2.5">Player</th>
+                <th class="px-3 py-2.5">Guild</th>
+                <th class="px-3 py-2.5">Power / Note</th>
+                <th class="px-3 py-2.5">Assigned Seed</th>
+                <th class="px-3 py-2.5 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="rosterTableBody" class="divide-y divide-white/5"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Quick Assign / Swap Seed Picker -->
+  <div id="assignModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="glass-panel rounded-2xl max-w-lg w-full max-h-[85vh] flex flex-col border border-amber-500/30 shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-white/10 flex items-center justify-between bg-obsidian-900/90">
+        <div>
+          <h3 class="text-base font-bold text-white">Assign / Swap Seed <span id="assignTargetRankLabel" class="text-amber-400">#1</span></h3>
+          <p class="text-[11px] text-gray-400 mt-0.5">Select a saved player. If they are already in another seed, the two slots will automatically swap.</p>
+        </div>
+        <button onclick="closeModal('assignModal')" class="text-gray-400 hover:text-white text-2xl leading-none">&times;</button>
+      </div>
+      <div class="p-4 space-y-3 flex-1 overflow-y-auto">
+        <div class="flex gap-2">
+          <input id="assignSearchInput" type="text" oninput="renderAssignPicker()" placeholder="Filter by player name or guild..." class="flex-1 rounded-lg bg-obsidian-950 border border-white/10 focus:border-amber-400 focus:outline-none px-3 py-2 text-xs text-white placeholder-gray-500" />
+          <button onclick="clearSeedSlot()" class="px-3 py-2 rounded-lg text-xs font-semibold bg-red-500/15 hover:bg-red-500/25 text-red-300 border border-red-500/30 transition shrink-0">
+            Clear Slot
+          </button>
+        </div>
+        <div id="assignPickerList" class="space-y-1.5"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Copy for Discord & Optional Webhook -->
+  <div id="discordModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="glass-panel rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col border border-indigo-500/40 shadow-2xl overflow-hidden">
+      <div class="px-6 py-4 border-b border-white/10 flex items-center justify-between bg-obsidian-900/90">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-indigo-500/20 border border-indigo-400/40 flex items-center justify-center text-indigo-300">
+            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028 14.09 14.09 0 0 0 1.226-1.994.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.061 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028z"/></svg>
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-white">Copy Bracket for Discord</h3>
+            <p class="text-[11px] text-gray-400">Choose a summary format to copy Markdown or send via Webhook.</p>
+          </div>
+        </div>
+        <button onclick="closeModal('discordModal')" class="text-gray-400 hover:text-white text-2xl leading-none">&times;</button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4">
+        <div class="flex flex-wrap gap-2">
+          <button onclick="setDiscordFormat('full')" id="discFmt-full" class="px-3 py-1.5 rounded-lg text-xs font-bold border transition">Full Summary</button>
+          <button onclick="setDiscordFormat('dawn')" id="discFmt-dawn" class="px-3 py-1.5 rounded-lg text-xs font-bold border transition">Grand Final Only (The Dawn)</button>
+          <button onclick="setDiscordFormat('groups')" id="discFmt-groups" class="px-3 py-1.5 rounded-lg text-xs font-bold border transition">Group Stage Rosters</button>
+        </div>
+
+        <textarea id="discordPreviewText" rows="12" readonly class="w-full rounded-xl bg-obsidian-950 border border-white/10 p-3 text-xs font-mono text-gray-200 focus:outline-none focus:border-indigo-400"></textarea>
+
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <button onclick="toggleWebhookSection()" class="text-xs font-semibold text-indigo-300 hover:text-indigo-200 flex items-center gap-1">
+            <span>Optional: Send via Discord Webhook</span>
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 9l-7 7-7-7"/></svg>
+          </button>
+          <div class="flex gap-2">
+            <button onclick="closeModal('discordModal')" class="px-4 py-2 rounded-lg text-xs font-semibold bg-obsidian-800 hover:bg-obsidian-700 text-gray-300 transition">Close</button>
+            <button onclick="copyDiscordMarkdown()" class="px-4 py-2 rounded-lg text-xs font-bold bg-indigo-500 hover:bg-indigo-400 text-white transition">
+              Copy Markdown
+            </button>
+          </div>
+        </div>
+
+        <!-- Collapsible Webhook Sender -->
+        <div id="discordWebhookSection" class="hidden bg-obsidian-950/80 border border-indigo-500/25 rounded-xl p-4 space-y-2.5">
+          <p class="text-[11px] text-gray-400">Paste your Discord channel Webhook URL (saved locally in your browser only).</p>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="discordWebhookUrl" type="url" placeholder="https://discord.com/api/webhooks/..." oninput="saveWebhookUrl(this.value)" class="flex-1 rounded-lg bg-obsidian-900 border border-white/10 focus:border-indigo-400 focus:outline-none px-3 py-2 text-xs text-white placeholder-gray-600" />
+            <button onclick="sendToDiscordWebhook()" class="px-4 py-2 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white transition shrink-0">
+              Send to Channel
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    const STORAGE_KEY = 'echocalypse_splendor_bracket_v1';
+
+    const GROUPS = [
+      { id: 'afterglow', name: 'Afterglow', color: 'amber', ranks: [1, 9, 17, 25, 33, 41, 49, 57] },
+      { id: 'radiance',  name: 'Radiance',  color: 'orange', ranks: [5, 13, 21, 29, 37, 45, 53, 61] },
+      { id: 'dazzle',    name: 'Dazzle',    color: 'yellow', ranks: [3, 11, 19, 27, 35, 43, 51, 59] },
+      { id: 'glitter',   name: 'Glitter',   color: 'rose', ranks: [7, 15, 23, 31, 39, 47, 55, 63] },
+      { id: 'dew',       name: 'Dew',       color: 'cyan', ranks: [2, 10, 18, 26, 34, 42, 50, 58] },
+      { id: 'blaze',     name: 'Blaze',     color: 'red', ranks: [6, 14, 22, 30, 38, 46, 54, 62] },
+      { id: 'jade',      name: 'Jade',      color: 'emerald', ranks: [4, 12, 20, 28, 36, 44, 52, 60] },
+      { id: 'rainbow',   name: 'Rainbow',   color: 'violet', ranks: [8, 16, 24, 32, 40, 48, 56, 64] },
+    ];
+
+    const SAMPLE_GUILDS = ['Witch Club', 'Flame Ally', 'Sirius', 'LOVE', 'Astral', 'Crimson', 'Eclipse', 'Valkyrie'];
+    const SAMPLE_NAMES = [
+      'ShadowChaos', 'MantouQAQ', 'TaichungKiki', 'FearlessTale', 'GlacierWinter', 'WitchVidel', 'AnnihilAngel', 'Zetsu',
+      'NyxWalker', 'Solstice', 'VelvetFury', 'Kurogane', 'Aurelia', 'Sable', 'Chronos', 'Elysium',
+      'Vespera', 'Lumina', 'Obsidian', 'Zephyr', 'CrimsonRose', 'SilverFang', 'Astralis', 'Duskborne',
+      'Ember', 'Frostbyte', 'Gilded', 'Hollow', 'Iris', 'Jester', 'Kestrel', 'Lyra',
+      'Mirage', 'Nocturne', 'Onyx', 'Prism', 'Quill', 'Raven', 'Scythe', 'Tempest',
+      'Umbra', 'Valkyr', 'Wraith', 'Xenon', 'Yuki', 'Zenith', 'Atlas', 'Breeze',
+      'Cipher', 'Drift', 'Echo', 'Flare', 'Gale', 'Halo', 'Ion', 'Jadeite',
+      'Kite', 'Lotus', 'Mist', 'Nova', 'Orchid', 'Pulse', 'Quartz', 'Rift'
+    ];
+
+    let state = {
+      players: {},        // { [rank]: { name: '', guild: '' } }
+      roster: [],         // [{ id, name, guild, note }]
+      groupWinners: {},   // { [groupId]: rank | null }
+      groupBrackets: {},  // { [groupId]: { qf: [null,null,null,null], sf: [null,null], f: null } }
+      groupOpen: {},      // { [groupId]: boolean } (collapsible mini-bracket)
+      dawn: {
+        qf: [null, null, null, null], // indices: 0=A/R, 1=D/G, 2=Dew/Blaze, 3=Jade/Rainbow (holds {name,guild,group})
+        sf: [null, null],             // 0=Left SF, 1=Right SF
+        champion: null,               // Light Converger
+      },
+      webhookUrl: '',
+      activeTab: 'excellence',
+      groupFilter: 'ALL',
+    };
+
+    let assignTargetRank = null;
+    let discordFormat = 'full';
+
+    function createEmptyPlayers() {
+      const p = {};
+      for (let r = 1; r <= 64; r++) {
+        p[r] = { name: '', guild: '' };
+      }
+      return p;
+    }
+
+    function createEmptyGroupBracket() {
+      return { qf: [null, null, null, null], sf: [null, null], f: null };
+    }
+
+    function initState() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          state = { ...state, ...parsed };
+          if (!Array.isArray(state.roster)) state.roster = [];
+          return;
+        } catch (e) {
+          console.warn('Failed to parse saved bracket, initializing blank.');
+        }
+      }
+      clearAllData(false);
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function loadSampleData(notify = true) {
+      state.players = {};
+      state.roster = [];
+      for (let r = 1; r <= 64; r++) {
+        const name = SAMPLE_NAMES[r - 1] || `Player ${r}`;
+        const guild = SAMPLE_GUILDS[(r - 1) % SAMPLE_GUILDS.length];
+        state.players[r] = { name, guild };
+        state.roster.push({
+          id: 'p_' + r + '_' + Date.now(),
+          name,
+          guild,
+          note: `${(95 - Math.floor(r * 0.8)).toFixed(1)}M PWR`,
+        });
+      }
+      state.groupWinners = {};
+      state.groupBrackets = {};
+      GROUPS.forEach((g) => {
+        state.groupWinners[g.id] = g.ranks[0];
+        state.groupBrackets[g.id] = {
+          qf: [g.ranks[0], g.ranks[1], g.ranks[2], g.ranks[3]],
+          sf: [g.ranks[0], g.ranks[2]],
+          f: g.ranks[0],
+        };
+      });
+      autoPopulateDawn(false);
+      // Pre-fill demo left & right semifinalists
+      state.dawn.sf[0] = getGroupWinnerObj('afterglow');
+      state.dawn.sf[1] = getGroupWinnerObj('dew');
+      state.dawn.champion = getGroupWinnerObj('dew');
+      saveState();
+      renderAll();
+      if (notify) showToast('Sample 64-player bracket loaded!');
+    }
+
+    function clearAllData(notify = true) {
+      state.players = createEmptyPlayers();
+      state.roster = [];
+      state.groupWinners = {};
+      state.groupBrackets = {};
+      GROUPS.forEach((g) => {
+        state.groupWinners[g.id] = null;
+        state.groupBrackets[g.id] = createEmptyGroupBracket();
+      });
+      state.dawn = { qf: [null, null, null, null], sf: [null, null], champion: null };
+      saveState();
+      renderAll();
+      if (notify) showToast('All slots and saved roster cleared.');
+    }
+
+    function showToast(msg, isError = false) {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      el.className = `toast-enter px-4 py-2.5 rounded-xl text-xs font-semibold shadow-xl border ${
+        isError
+          ? 'bg-red-950/90 text-red-200 border-red-500/40'
+          : 'bg-obsidian-850/95 text-amber-200 border-amber-500/40'
+      }`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => el.remove(), 260);
+      }, 2800);
+    }
+
+    function openModal(id) {
+      const el = document.getElementById(id);
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      el.classList.add('hidden');
+      el.classList.remove('flex');
+    }
+
+    function switchTab(tab) {
+      state.activeTab = tab;
+      saveState();
+      updateTabUI();
+      if (tab === 'dawn') renderDawn();
+    }
+
+    function updateTabUI() {
+      const isExc = state.activeTab === 'excellence';
+      document.getElementById('viewExcellence').classList.toggle('hidden', !isExc);
+      document.getElementById('viewDawn').classList.toggle('hidden', isExc);
+
+      const tExc = document.getElementById('tabExcellence');
+      const tDawn = document.getElementById('tabDawn');
+      tExc.className = `px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center gap-2 ${
+        isExc
+          ? 'bg-gradient-to-r from-amber-500 to-amber-400 text-obsidian-950 shadow-glowGold'
+          : 'text-gray-400 hover:text-white hover:bg-white/5'
+      }`;
+      tDawn.className = `px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center gap-2 ${
+        !isExc
+          ? 'bg-gradient-to-r from-red-500 to-amber-500 text-obsidian-950 shadow-glowScarlet'
+          : 'text-gray-400 hover:text-white hover:bg-white/5'
+      }`;
+    }
+
+    function setGroupFilter(id) {
+      state.groupFilter = id;
+      saveState();
+      renderGroupFilterStrip();
+      renderGroups();
+    }
+
+    function renderGroupFilterStrip() {
+      const allBtn = document.getElementById('filter-ALL');
+      allBtn.className = `group-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${
+        state.groupFilter === 'ALL'
+          ? 'bg-amber-500 text-obsidian-950 border-amber-400'
+          : 'bg-obsidian-950 text-gray-300 border-white/10 hover:border-amber-500/40'
+      }`;
+
+      const strip = document.getElementById('groupFilterStrip');
+      strip.innerHTML = GROUPS.map((g) => {
+        const active = state.groupFilter === g.id;
+        const hasWinner = !!state.groupWinners[g.id];
+        return `
+          <button onclick="setGroupFilter('${g.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition flex items-center gap-1.5 ${
+            active
+              ? 'bg-amber-500 text-obsidian-950 border-amber-400'
+              : 'bg-obsidian-950 text-gray-300 border-white/10 hover:border-amber-500/40'
+          }">
+            ${g.name}
+            ${hasWinner ? `<span class="w-1.5 h-1.5 rounded-full ${active ? 'bg-obsidian-950' : 'bg-amber-400'}"></span>` : ''}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function updatePlayer(rank, field, value) {
+      if (!state.players[rank]) state.players[rank] = { name: '', guild: '' };
+      state.players[rank][field] = value;
+      // Keep Dawn synced if this player is a group winner
+      saveState();
+    }
+
+    function crownGroupWinner(groupId, rank) {
+      if (state.groupWinners[groupId] === rank) {
+        state.groupWinners[groupId] = null;
+      } else {
+        state.groupWinners[groupId] = rank;
+      }
+      saveState();
+      renderGroupFilterStrip();
+      renderGroups();
+      updateProgressText();
+    }
+
+    function toggleMiniBracket(groupId) {
+      state.groupOpen[groupId] = !state.groupOpen[groupId];
+      saveState();
+      renderGroups();
+    }
+
+    function pickGroupMatch(groupId, round, idx, rank) {
+      if (!rank) return;
+      if (!state.groupBrackets[groupId]) state.groupBrackets[groupId] = createEmptyGroupBracket();
+      const gb = state.groupBrackets[groupId];
+      gb[round][idx] = rank;
+      if (round === 'f') {
+        gb.f = rank;
+        state.groupWinners[groupId] = rank;
+      }
+      saveState();
+      renderGroupFilterStrip();
+      renderGroups();
+      updateProgressText();
+    }
+
+    function updateProgressText() {
+      const count = GROUPS.filter((g) => !!state.groupWinners[g.id]).length;
+      document.getElementById('groupProgressText').textContent = `${count} / 8 Winners Crowned`;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, (s) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[s]));
+    }
+
+    function renderGroups() {
+      const grid = document.getElementById('groupsGrid');
+      const visibleGroups = state.groupFilter === 'ALL'
+        ? GROUPS
+        : GROUPS.filter((g) => g.id === state.groupFilter);
+
+      grid.className = state.groupFilter === 'ALL'
+        ? 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4'
+        : 'grid grid-cols-1 max-w-3xl mx-auto gap-4';
+
+      grid.innerHTML = visibleGroups.map((g) => {
+        const winnerRank = state.groupWinners[g.id];
+        const gb = state.groupBrackets[g.id] || createEmptyGroupBracket();
+        const isOpen = !!state.groupOpen[g.id];
+
+        const rowsHtml = g.ranks.map((r) => {
+          const p = state.players[r] || { name: '', guild: '' };
+          const isWinner = winnerRank === r;
+          return `
+            <div class="flex items-center gap-1.5 p-1.5 rounded-lg border transition ${
+              isWinner
+                ? 'bg-amber-500/15 border-amber-400/70 shadow-sm'
+                : 'bg-obsidian-950/70 border-white/5 hover:border-white/15'
+            }">
+              <span class="w-8 text-center text-[11px] font-bold shrink-0 ${isWinner ? 'text-amber-300' : 'text-gray-500'}">#${r}</span>
+              <input
+                type="text"
+                value="${escapeHtml(p.name)}"
+                placeholder="Player Name"
+                oninput="updatePlayer(${r}, 'name', this.value)"
+                class="flex-1 min-w-0 bg-transparent text-xs font-medium text-white placeholder-gray-600 focus:outline-none focus:text-amber-200"
+              />
+              <input
+                type="text"
+                value="${escapeHtml(p.guild)}"
+                placeholder="Guild"
+                oninput="updatePlayer(${r}, 'guild', this.value)"
+                class="w-16 sm:w-20 bg-obsidian-900/80 rounded px-1.5 py-0.5 text-[10px] text-gray-300 placeholder-gray-600 border border-white/5 focus:border-amber-400/50 focus:outline-none"
+              />
+              <button
+                onclick="openAssignModal(${r})"
+                title="Assign / Swap from Saved Roster"
+                class="p-1 rounded-md text-gray-500 hover:text-amber-300 hover:bg-amber-500/10 transition shrink-0"
+              >
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
+              </button>
+              <button
+                onclick="crownGroupWinner('${g.id}', ${r})"
+                title="${isWinner ? 'Unset Group Winner' : 'Crown as Group Winner'}"
+                class="p-1 rounded-md transition shrink-0 ${
+                  isWinner
+                    ? 'bg-amber-400 text-obsidian-950 shadow-glowGold'
+                    : 'text-gray-600 hover:text-amber-300 hover:bg-amber-500/10'
+                }"
+              >
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm14 3c0 .6-.4 1-1 1H6c-.6 0-1-.4-1-1v-1h14v1z"/>
+                </svg>
+              </button>
+            </div>
+          `;
+        }).join('');
+
+        // Mini-bracket matchups: Standard seeding (0v7, 3v4, 1v6, 2v5)
+        const r = g.ranks;
+        const pLabel = (rank) => {
+          if (!rank) return '<span class="text-gray-600 italic">TBD</span>';
+          const name = state.players[rank]?.name || `Rank #${rank}`;
+          return `<span class="truncate">#${rank} ${escapeHtml(name)}</span>`;
+        };
+        const miniBtn = (rank, active, onClick) => `
+          <button onclick="${onClick}" ${!rank ? 'disabled' : ''} class="w-full text-left px-2 py-1 rounded text-[11px] font-medium flex items-center justify-between gap-1 border transition ${
+            active
+              ? 'bg-amber-500/20 border-amber-400/60 text-amber-200'
+              : rank
+                ? 'bg-obsidian-950 border-white/10 text-gray-300 hover:border-amber-500/40'
+                : 'bg-obsidian-950/40 border-white/5 text-gray-600 cursor-not-allowed'
+          }">
+            ${pLabel(rank)}
+          </button>
+        `;
+
+        return `
+          <div class="glass-panel rounded-2xl overflow-hidden flex flex-col border ${winnerRank ? 'border-amber-500/35' : 'border-white/10'}">
+            <div class="px-4 py-3 bg-gradient-to-r from-obsidian-900 to-obsidian-850 border-b border-white/10 flex items-center justify-between">
+              <div>
+                <h3 class="text-sm font-extrabold text-white flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+                  ${g.name} Group
+                </h3>
+                <p class="text-[10px] text-gray-400 mt-0.5">
+                  ${winnerRank ? `Winner: <span class="text-amber-300 font-semibold">${escapeHtml(state.players[winnerRank]?.name || '#' + winnerRank)}</span>` : 'Select a winner with the crown icon'}
+                </p>
+              </div>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/5 text-gray-400 border border-white/10">8 Players</span>
+            </div>
+
+            <div class="p-3 space-y-1.5 flex-1">
+              ${rowsHtml}
+            </div>
+
+            <div class="border-t border-white/10 bg-obsidian-950/50">
+              <button onclick="toggleMiniBracket('${g.id}')" class="w-full px-3 py-2 text-[11px] font-semibold text-gray-400 hover:text-amber-300 flex items-center justify-between transition">
+                <span>8-Player Matchup Tracker (QF → Final)</span>
+                <svg class="w-3.5 h-3.5 transition-transform ${isOpen ? 'rotate-180' : ''}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 9l-7 7-7-7"/></svg>
+              </button>
+              ${isOpen ? `
+                <div class="px-3 pb-3 space-y-2.5">
+                  <div class="grid grid-cols-2 gap-1.5">
+                    <div class="space-y-1">
+                      <div class="text-[9px] uppercase font-bold text-gray-500">QF 1</div>
+                      ${miniBtn(r[0], gb.qf[0] === r[0], `pickGroupMatch('${g.id}','qf',0,${r[0]})`)}
+                      ${miniBtn(r[7], gb.qf[0] === r[7], `pickGroupMatch('${g.id}','qf',0,${r[7]})`)}
+                    </div>
+                    <div class="space-y-1">
+                      <div class="text-[9px] uppercase font-bold text-gray-500">QF 2</div>
+                      ${miniBtn(r[3], gb.qf[1] === r[3], `pickGroupMatch('${g.id}','qf',1,${r[3]})`)}
+                      ${miniBtn(r[4], gb.qf[1] === r[4], `pickGroupMatch('${g.id}','qf',1,${r[4]})`)}
+                    </div>
+                    <div class="space-y-1">
+                      <div class="text-[9px] uppercase font-bold text-gray-500">QF 3</div>
+                      ${miniBtn(r[1], gb.qf[2] === r[1], `pickGroupMatch('${g.id}','qf',2,${r[1]})`)}
+                      ${miniBtn(r[6], gb.qf[2] === r[6], `pickGroupMatch('${g.id}','qf',2,${r[6]})`)}
+                    </div>
+                    <div class="space-y-1">
+                      <div class="text-[9px] uppercase font-bold text-gray-500">QF 4</div>
+                      ${miniBtn(r[2], gb.qf[3] === r[2], `pickGroupMatch('${g.id}','qf',3,${r[2]})`)}
+                      ${miniBtn(r[5], gb.qf[3] === r[5], `pickGroupMatch('${g.id}','qf',3,${r[5]})`)}
+                    </div>
+                  </div>
+                  <div class="grid grid-cols-2 gap-1.5 pt-1 border-t border-white/5">
+                    <div class="space-y-1">
+                      <div class="text-[9px] uppercase font-bold text-gray-500">SF 1</div>
+                      ${miniBtn(gb.qf[0], gb.sf[0] && gb.sf[0] === gb.qf[0], `pickGroupMatch('${g.id}','sf',0,${gb.qf[0] || 0})`)}
+                      ${miniBtn(gb.qf[1], gb.sf[0] && gb.sf[0] === gb.qf[1], `pickGroupMatch('${g.id}','sf',0,${gb.qf[1] || 0})`)}
+                    </div>
+                    <div class="space-y-1">
+                      <div class="text-[9px] uppercase font-bold text-gray-500">SF 2</div>
+                      ${miniBtn(gb.qf[2], gb.sf[1] && gb.sf[1] === gb.qf[2], `pickGroupMatch('${g.id}','sf',1,${gb.qf[2] || 0})`)}
+                      ${miniBtn(gb.qf[3], gb.sf[1] && gb.sf[1] === gb.qf[3], `pickGroupMatch('${g.id}','sf',1,${gb.qf[3] || 0})`)}
+                    </div>
+                  </div>
+                  <div class="pt-1 border-t border-white/5 space-y-1">
+                    <div class="text-[9px] uppercase font-bold text-amber-400">Group Final</div>
+                    ${miniBtn(gb.sf[0], gb.f && gb.f === gb.sf[0], `pickGroupMatch('${g.id}','f',0,${gb.sf[0] || 0})`)}
+                    ${miniBtn(gb.sf[1], gb.f && gb.f === gb.sf[1], `pickGroupMatch('${g.id}','f',0,${gb.sf[1] || 0})`)}
+                  </div>
+                </div>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function getGroupWinnerObj(groupId) {
+      const rank = state.groupWinners[groupId];
+      const g = GROUPS.find((x) => x.id === groupId);
+      if (!rank) {
+        return { groupId, group: g.name, name: `${g.name} Winner`, guild: 'TBD', isTBD: true };
+      }
+      const p = state.players[rank] || { name: `Rank #${rank}`, guild: '' };
+      return { groupId, group: g.name, rank, name: p.name || `Rank #${rank}`, guild: p.guild || '', isTBD: false };
+    }
+
+    function autoPopulateDawn(notify = false) {
+      // Nothing overrides manual picks unless needed; we refresh QF slots via getGroupWinnerObj
+      saveState();
+      if (state.activeTab === 'dawn') renderDawn();
+      if (notify) {
+        switchTab('dawn');
+        showToast('Synced Group Winners into The Dawn bracket!');
+      }
+    }
+
+    function clearDawnResults() {
+      state.dawn.qf = [null, null, null, null];
+      state.dawn.sf = [null, null];
+      state.dawn.champion = null;
+      saveState();
+      renderDawn();
+      showToast('Grand Final picks reset.');
+    }
+
+    function pickDawnWinner(round, idx, playerObj) {
+      if (!playerObj || playerObj.isTBD) {
+        showToast('Crown a Group Winner first in Excellence!', true);
+        return;
+      }
+      if (round === 'qf') {
+        state.dawn.qf[idx] = playerObj;
+        // Clear downstream if changed
+        const sfIdx = idx < 2 ? 0 : 1;
+        if (state.dawn.sf[sfIdx] && state.dawn.sf[sfIdx].groupId !== playerObj.groupId) {
+          state.dawn.sf[sfIdx] = null;
+          state.dawn.champion = null;
+        }
+      } else if (round === 'sf') {
+        state.dawn.sf[idx] = playerObj;
+      } else if (round === 'final') {
+        state.dawn.champion = playerObj;
+        showToast(`👑 ${playerObj.name} crowned Light Converger!`);
+      }
+      saveState();
+      renderDawn();
+    }
+
+    function samePlayer(a, b) {
+      if (!a || !b) return false;
+      return a.groupId === b.groupId && a.name === b.name;
+    }
+
+    function dawnCard(player, isWinner, onClickExpr) {
+      const hasPlayer = player && !player.isTBD;
+      return `
+        <button onclick="${onClickExpr}" class="w-44 text-left p-2.5 rounded-xl border transition-all duration-150 group relative ${
+          isWinner
+            ? 'bg-gradient-to-r from-amber-500/20 to-red-500/15 border-amber-400 shadow-glowGold'
+            : hasPlayer
+              ? 'bg-obsidian-900/90 border-white/10 hover:border-amber-400/60 hover:bg-obsidian-800'
+              : 'bg-obsidian-950/60 border-dashed border-white/10 text-gray-500'
+        }">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 hex-badge flex items-center justify-center shrink-0 text-[11px] font-extrabold ${
+              isWinner
+                ? 'bg-gradient-to-br from-amber-400 to-red-500 text-obsidian-950'
+                : 'bg-obsidian-800 text-amber-300'
+            }">
+              ${player && player.rank ? '#' + player.rank : (player ? player.group.slice(0, 2).toUpperCase() : '?')}
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="text-[10px] font-semibold uppercase tracking-wide ${isWinner ? 'text-amber-300' : 'text-gray-400'} truncate">
+                ${escapeHtml(player ? (player.guild || player.group + ' Group') : 'TBD')}
+              </div>
+              <div class="text-xs font-bold text-white truncate">
+                ${escapeHtml(player ? player.name : 'Pending Winner')}
+              </div>
+            </div>
+          </div>
+        </button>
+      `;
+    }
+
+    function renderDawn() {
+      const container = document.getElementById('dawnBracket');
+      const gAfterglow = getGroupWinnerObj('afterglow');
+      const gRadiance  = getGroupWinnerObj('radiance');
+      const gDazzle    = getGroupWinnerObj('dazzle');
+      const gGlitter   = getGroupWinnerObj('glitter');
+      const gDew       = getGroupWinnerObj('dew');
+      const gBlaze     = getGroupWinnerObj('blaze');
+      const gJade      = getGroupWinnerObj('jade');
+      const gRainbow   = getGroupWinnerObj('rainbow');
+
+      const qf = state.dawn.qf;
+      const sf = state.dawn.sf;
+      const champ = state.dawn.champion;
+
+      const safeJson = (obj) => escapeHtml(JSON.stringify(obj));
+
+      const leftTopActive = !!qf[0];
+      const leftBotActive = !!qf[1];
+      const leftSfActive = !!sf[0];
+      const rightTopActive = !!qf[2];
+      const rightBotActive = !!qf[3];
+      const rightSfActive = !!sf[1];
+
+      container.innerHTML = `
+        <!-- LEFT QUARTERFINALS -->
+        <div class="flex flex-col justify-between gap-16 shrink-0">
+          <div class="space-y-2.5">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-amber-400/80 text-center">Afterglow vs Radiance</div>
+            ${dawnCard(gAfterglow, samePlayer(qf[0], gAfterglow), `pickDawnWinner('qf', 0, ${safeJson(gAfterglow)})`)}
+            ${dawnCard(gRadiance,  samePlayer(qf[0], gRadiance),  `pickDawnWinner('qf', 0, ${safeJson(gRadiance)})`)}
+          </div>
+          <div class="space-y-2.5">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-amber-400/80 text-center">Dazzle vs Glitter</div>
+            ${dawnCard(gDazzle,  samePlayer(qf[1], gDazzle),  `pickDawnWinner('qf', 1, ${safeJson(gDazzle)})`)}
+            ${dawnCard(gGlitter, samePlayer(qf[1], gGlitter), `pickDawnWinner('qf', 1, ${safeJson(gGlitter)})`)}
+          </div>
+        </div>
+
+        <!-- SVG CONNECTOR: LEFT QF -> SF -->
+        <svg class="w-10 h-80 shrink-0" viewBox="0 0 40 320" fill="none">
+          <path d="M0 58 H20 V160 H40" stroke="${leftTopActive ? '#f59e0b' : '#242b3b'}" stroke-width="2.5" class="${leftTopActive ? 'connector-glow' : ''}"/>
+          <path d="M0 262 H20 V160 H40" stroke="${leftBotActive ? '#f59e0b' : '#242b3b'}" stroke-width="2.5" class="${leftBotActive ? 'connector-glow' : ''}"/>
+          <circle cx="20" cy="160" r="4" fill="${leftSfActive ? '#fbbf24' : '#242b3b'}"/>
+        </svg>
+
+        <!-- LEFT SEMIFINAL -->
+        <div class="flex flex-col gap-3 shrink-0">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-gray-400 text-center">Left Semifinal</div>
+          ${dawnCard(qf[0], samePlayer(sf[0], qf[0]), `pickDawnWinner('sf', 0, ${safeJson(qf[0])})`)}
+          ${dawnCard(qf[1], samePlayer(sf[0], qf[1]), `pickDawnWinner('sf', 0, ${safeJson(qf[1])})`)}
+        </div>
+
+        <!-- SVG CONNECTOR: LEFT SF -> CENTER -->
+        <svg class="w-8 h-24 shrink-0" viewBox="0 0 32 96" fill="none">
+          <path d="M0 48 H32" stroke="${leftSfActive ? '#f59e0b' : '#242b3b'}" stroke-width="3" class="${leftSfActive ? 'connector-glow' : ''}"/>
+        </svg>
+
+        <!-- CENTER: LIGHT CONVERGER CHAMPION PEDESTAL -->
+        <div class="flex flex-col items-center shrink-0">
+          <div class="champion-pedestal rounded-2xl p-5 w-60 text-center relative overflow-hidden">
+            <div class="text-[11px] font-extrabold uppercase tracking-[0.2em] text-amber-300 mb-3 flex items-center justify-center gap-1.5">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm14 3c0 .6-.4 1-1 1H6c-.6 0-1-.4-1-1v-1h14v1z"/>
+              </svg>
+              Light Converger
+            </div>
+
+            <div class="w-20 h-20 hex-badge mx-auto mb-3 bg-gradient-to-br from-amber-300 via-amber-500 to-red-600 flex items-center justify-center shadow-glowGold">
+              <svg class="w-10 h-10 text-obsidian-950" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94A5.01 5.01 0 0011 15.9V19H7v2h10v-2h-4v-3.1a5.01 5.01 0 003.61-2.96C19.08 12.63 21 10.55 21 8V7c0-1.1-.9-2-2-2zM5 8V7h2v3.82C5.84 10.4 5 9.3 5 8zm14 0c0 1.3-.84 2.4-2 2.82V7h2v1z"/>
+              </svg>
+            </div>
+
+            ${champ ? `
+              <div class="text-xs font-semibold text-amber-200/90 uppercase tracking-wide">${escapeHtml(champ.guild || champ.group + ' Group')}</div>
+              <div class="text-lg font-extrabold text-white mt-0.5 truncate">${escapeHtml(champ.name)}</div>
+              <div class="mt-2 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-400/20 border border-amber-400/40 text-[10px] font-bold text-amber-300">
+                Supreme Champion
+              </div>
+            ` : `
+              <div class="text-sm font-bold text-gray-300">Select Final Winner</div>
+              <div class="text-[11px] text-gray-500 mt-1">Click either finalist below</div>
+            `}
+
+            <div class="grid grid-cols-2 gap-1.5 mt-4 pt-3 border-t border-white/10">
+              <button onclick="pickDawnWinner('final', 0, ${safeJson(sf[0])})" class="px-2 py-1.5 rounded-lg text-[10px] font-bold truncate border transition ${
+                samePlayer(champ, sf[0])
+                  ? 'bg-amber-400 text-obsidian-950 border-amber-300'
+                  : sf[0]
+                    ? 'bg-obsidian-900/90 text-gray-200 border-white/15 hover:border-amber-400'
+                    : 'bg-obsidian-950/50 text-gray-600 border-white/5 cursor-not-allowed'
+              }">
+                ${escapeHtml(sf[0] ? sf[0].name : 'Left TBD')}
+              </button>
+              <button onclick="pickDawnWinner('final', 0, ${safeJson(sf[1])})" class="px-2 py-1.5 rounded-lg text-[10px] font-bold truncate border transition ${
+                samePlayer(champ, sf[1])
+                  ? 'bg-amber-400 text-obsidian-950 border-amber-300'
+                  : sf[1]
+                    ? 'bg-obsidian-900/90 text-gray-200 border-white/15 hover:border-amber-400'
+                    : 'bg-obsidian-950/50 text-gray-600 border-white/5 cursor-not-allowed'
+              }">
+                ${escapeHtml(sf[1] ? sf[1].name : 'Right TBD')}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- SVG CONNECTOR: CENTER -> RIGHT SF -->
+        <svg class="w-8 h-24 shrink-0" viewBox="0 0 32 96" fill="none">
+          <path d="M0 48 H32" stroke="${rightSfActive ? '#f59e0b' : '#242b3b'}" stroke-width="3" class="${rightSfActive ? 'connector-glow' : ''}"/>
+        </svg>
+
+        <!-- RIGHT SEMIFINAL -->
+        <div class="flex flex-col gap-3 shrink-0">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-gray-400 text-center">Right Semifinal</div>
+          ${dawnCard(qf[2], samePlayer(sf[1], qf[2]), `pickDawnWinner('sf', 1, ${safeJson(qf[2])})`)}
+          ${dawnCard(qf[3], samePlayer(sf[1], qf[3]), `pickDawnWinner('sf', 1, ${safeJson(qf[3])})`)}
+        </div>
+
+        <!-- SVG CONNECTOR: RIGHT SF -> RIGHT QF -->
+        <svg class="w-10 h-80 shrink-0" viewBox="0 0 40 320" fill="none">
+          <path d="M40 58 H20 V160 H0" stroke="${rightTopActive ? '#f59e0b' : '#242b3b'}" stroke-width="2.5" class="${rightTopActive ? 'connector-glow' : ''}"/>
+          <path d="M40 262 H20 V160 H0" stroke="${rightBotActive ? '#f59e0b' : '#242b3b'}" stroke-width="2.5" class="${rightBotActive ? 'connector-glow' : ''}"/>
+          <circle cx="20" cy="160" r="4" fill="${rightSfActive ? '#fbbf24' : '#242b3b'}"/>
+        </svg>
+
+        <!-- RIGHT QUARTERFINALS -->
+        <div class="flex flex-col justify-between gap-16 shrink-0">
+          <div class="space-y-2.5">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-red-400/80 text-center">Dew vs Blaze</div>
+            ${dawnCard(gDew,   samePlayer(qf[2], gDew),   `pickDawnWinner('qf', 2, ${safeJson(gDew)})`)}
+            ${dawnCard(gBlaze, samePlayer(qf[2], gBlaze), `pickDawnWinner('qf', 2, ${safeJson(gBlaze)})`)}
+          </div>
+          <div class="space-y-2.5">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-red-400/80 text-center">Jade vs Rainbow</div>
+            ${dawnCard(gJade,    samePlayer(qf[3], gJade),    `pickDawnWinner('qf', 3, ${safeJson(gJade)})`)}
+            ${dawnCard(gRainbow, samePlayer(qf[3], gRainbow), `pickDawnWinner('qf', 3, ${safeJson(gRainbow)})`)}
+          </div>
+        </div>
+      `;
+    }
+
+    function applyPastedList() {
+      const raw = document.getElementById('pasteTextarea').value.trim();
+      if (!raw) {
+        showToast('Please paste at least one player line.', true);
+        return;
+      }
+      const lines = raw.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      for (let i = 0; i < Math.min(64, lines.length); i++) {
+        const parsed = parsePlayerLine(lines[i]);
+        state.players[i + 1] = { name: parsed.name, guild: parsed.guild };
+        upsertRosterPlayer(parsed.name, parsed.guild);
+      }
+      saveState();
+      renderAll();
+      closeModal('pasteModal');
+      showToast(`Imported ${Math.min(64, lines.length)} players into groups & Saved Roster!`);
+    }
+
+    // ---- Saved Player Roster Helpers ----
+    function parsePlayerLine(line) {
+      let name = line;
+      let guild = '';
+      const bracketMatch = line.match(/^\[([^\]]+)\]\s*(.+)$/);
+      if (bracketMatch) {
+        guild = bracketMatch[1].trim();
+        name = bracketMatch[2].trim();
+      } else if (line.includes('|')) {
+        const parts = line.split('|');
+        name = parts[0].trim();
+        guild = (parts[1] || '').trim();
+      } else if (line.includes(',')) {
+        const parts = line.split(',');
+        name = parts[0].trim();
+        guild = (parts[1] || '').trim();
+      }
+      return { name, guild };
+    }
+
+    function upsertRosterPlayer(name, guild, note = '') {
+      if (!name) return;
+      const existing = state.roster.find((p) => p.name.toLowerCase() === name.toLowerCase());
+      if (existing) {
+        if (guild) existing.guild = guild;
+        if (note) existing.note = note;
+      } else {
+        state.roster.push({
+          id: 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          name,
+          guild: guild || '',
+          note: note || '',
+        });
+      }
+    }
+
+    function getAssignedSeedForPlayer(name) {
+      if (!name) return null;
+      const target = name.trim().toLowerCase();
+      for (let r = 1; r <= 64; r++) {
+        const p = state.players[r];
+        if (p && p.name && p.name.trim().toLowerCase() === target) return r;
+      }
+      return null;
+    }
+
+    function updateRosterBadge() {
+      const badge = document.getElementById('rosterCountBadge');
+      if (badge) badge.textContent = state.roster.length;
+    }
+
+    function openRosterModal() {
+      resetRosterForm();
+      renderRosterList();
+      openModal('rosterModal');
+    }
+
+    function resetRosterForm() {
+      document.getElementById('rosterEditId').value = '';
+      document.getElementById('rosterNameInput').value = '';
+      document.getElementById('rosterGuildInput').value = '';
+      document.getElementById('rosterNoteInput').value = '';
+      document.getElementById('rosterFormTitle').textContent = 'Add New Player';
+      document.getElementById('rosterCancelEditBtn').classList.add('hidden');
+    }
+
+    function saveRosterPlayer() {
+      const id = document.getElementById('rosterEditId').value;
+      const name = document.getElementById('rosterNameInput').value.trim();
+      const guild = document.getElementById('rosterGuildInput').value.trim();
+      const note = document.getElementById('rosterNoteInput').value.trim();
+      if (!name) {
+        showToast('Player name is required.', true);
+        return;
+      }
+      if (id) {
+        const item = state.roster.find((p) => p.id === id);
+        if (item) {
+          item.name = name;
+          item.guild = guild;
+          item.note = note;
+        }
+        showToast(`Updated ${name} in roster.`);
+      } else {
+        state.roster.unshift({
+          id: 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          name,
+          guild,
+          note,
+        });
+        showToast(`Added ${name} to roster.`);
+      }
+      resetRosterForm();
+      saveState();
+      updateRosterBadge();
+      renderRosterList();
+    }
+
+    function editRosterPlayer(id) {
+      const item = state.roster.find((p) => p.id === id);
+      if (!item) return;
+      document.getElementById('rosterEditId').value = item.id;
+      document.getElementById('rosterNameInput').value = item.name;
+      document.getElementById('rosterGuildInput').value = item.guild || '';
+      document.getElementById('rosterNoteInput').value = item.note || '';
+      document.getElementById('rosterFormTitle').textContent = `Editing: ${item.name}`;
+      document.getElementById('rosterCancelEditBtn').classList.remove('hidden');
+    }
+
+    function deleteRosterPlayer(id) {
+      state.roster = state.roster.filter((p) => p.id !== id);
+      saveState();
+      updateRosterBadge();
+      renderRosterList();
+      showToast('Player removed from roster.');
+    }
+
+    function toggleRosterBulk() {
+      document.getElementById('rosterBulkBox').classList.toggle('hidden');
+    }
+
+    function applyRosterBulkAdd() {
+      const raw = document.getElementById('rosterBulkTextarea').value.trim();
+      if (!raw) return;
+      const lines = raw.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      lines.forEach((line) => {
+        const p = parsePlayerLine(line);
+        upsertRosterPlayer(p.name, p.guild);
+      });
+      document.getElementById('rosterBulkTextarea').value = '';
+      toggleRosterBulk();
+      saveState();
+      updateRosterBadge();
+      renderRosterList();
+      showToast(`Added/updated ${lines.length} players in roster.`);
+    }
+
+    function syncBracketToRoster() {
+      let added = 0;
+      for (let r = 1; r <= 64; r++) {
+        const p = state.players[r];
+        if (p && p.name && !p.name.startsWith('Rank #')) {
+          const exists = state.roster.some((x) => x.name.toLowerCase() === p.name.toLowerCase());
+          if (!exists) added++;
+          upsertRosterPlayer(p.name, p.guild);
+        }
+      }
+      saveState();
+      updateRosterBadge();
+      renderRosterList();
+      showToast(`Synced current bracket! ${added} new player(s) added.`);
+    }
+
+    function assignRosterPlayerToSeed(playerId, targetRankStr) {
+      const targetRank = parseInt(targetRankStr, 10);
+      if (!targetRank) return;
+      const item = state.roster.find((p) => p.id === playerId);
+      if (!item) return;
+      assignPlayerToRank(item, targetRank);
+      renderRosterList();
+    }
+
+    function assignPlayerToRank(rosterPlayer, targetRank) {
+      const existingRank = getAssignedSeedForPlayer(rosterPlayer.name);
+      const currentOccupant = state.players[targetRank] ? { ...state.players[targetRank] } : { name: '', guild: '' };
+
+      state.players[targetRank] = { name: rosterPlayer.name, guild: rosterPlayer.guild || '' };
+
+      if (existingRank && existingRank !== targetRank) {
+        // Swap occupants
+        state.players[existingRank] = currentOccupant;
+        showToast(`Swapped ${rosterPlayer.name} (#${existingRank}) ↔ #${targetRank}!`);
+      } else {
+        showToast(`Assigned ${rosterPlayer.name} to #${targetRank}.`);
+      }
+      saveState();
+      renderGroups();
+      renderDawn();
+    }
+
+    function renderRosterList() {
+      const tbody = document.getElementById('rosterTableBody');
+      const query = (document.getElementById('rosterSearchInput').value || '').trim().toLowerCase();
+      const filtered = state.roster.filter((p) =>
+        p.name.toLowerCase().includes(query) ||
+        (p.guild || '').toLowerCase().includes(query) ||
+        (p.note || '').toLowerCase().includes(query)
+      );
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="px-3 py-6 text-center text-gray-500 italic">No saved players found. Add one above or click "Sync Current Bracket → Roster".</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map((p) => {
+        const seed = getAssignedSeedForPlayer(p.name);
+        const options = ['<option value="">Move to #...</option>'];
+        for (let r = 1; r <= 64; r++) {
+          options.push(`<option value="${r}" ${seed === r ? 'selected' : ''}>#${r}</option>`);
+        }
+        return `
+          <tr class="hover:bg-white/5 transition">
+            <td class="px-3 py-2 font-bold text-white">${escapeHtml(p.name)}</td>
+            <td class="px-3 py-2 text-gray-300">${escapeHtml(p.guild || '—')}</td>
+            <td class="px-3 py-2 text-gray-400">${escapeHtml(p.note || '—')}</td>
+            <td class="px-3 py-2">
+              <div class="flex items-center gap-2">
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${seed ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' : 'bg-white/5 text-gray-500'}">
+                  ${seed ? '#' + seed : 'Unassigned'}
+                </span>
+                <select onchange="assignRosterPlayerToSeed('${p.id}', this.value)" class="bg-obsidian-900 border border-white/10 rounded px-1.5 py-0.5 text-[10px] text-gray-200 focus:border-amber-400 focus:outline-none">
+                  ${options.join('')}
+                </select>
+              </div>
+            </td>
+            <td class="px-3 py-2 text-right space-x-1.5">
+              <button onclick="editRosterPlayer('${p.id}')" class="px-2 py-1 rounded bg-white/5 hover:bg-amber-500/20 text-amber-300 text-[10px] font-semibold transition">Edit</button>
+              <button onclick="deleteRosterPlayer('${p.id}')" class="px-2 py-1 rounded bg-white/5 hover:bg-red-500/20 text-red-300 text-[10px] font-semibold transition">Delete</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // ---- Quick Assign / Swap Seed Picker Modal ----
+    function openAssignModal(rank) {
+      assignTargetRank = rank;
+      document.getElementById('assignTargetRankLabel').textContent = `#${rank}`;
+      document.getElementById('assignSearchInput').value = '';
+      renderAssignPicker();
+      openModal('assignModal');
+    }
+
+    function clearSeedSlot() {
+      if (!assignTargetRank) return;
+      state.players[assignTargetRank] = { name: '', guild: '' };
+      saveState();
+      renderGroups();
+      renderDawn();
+      closeModal('assignModal');
+      showToast(`Cleared Seed #${assignTargetRank}.`);
+    }
+
+    function selectPlayerForAssign(playerId) {
+      const item = state.roster.find((p) => p.id === playerId);
+      if (!item || !assignTargetRank) return;
+      assignPlayerToRank(item, assignTargetRank);
+      closeModal('assignModal');
+    }
+
+    function renderAssignPicker() {
+      const list = document.getElementById('assignPickerList');
+      const query = (document.getElementById('assignSearchInput').value || '').trim().toLowerCase();
+      const filtered = state.roster.filter((p) =>
+        p.name.toLowerCase().includes(query) || (p.guild || '').toLowerCase().includes(query)
+      );
+
+      if (filtered.length === 0) {
+        list.innerHTML = `<div class="text-center text-xs text-gray-500 py-6">No players in roster match your search.</div>`;
+        return;
+      }
+
+      list.innerHTML = filtered.map((p) => {
+        const seed = getAssignedSeedForPlayer(p.name);
+        const isCurrent = seed === assignTargetRank;
+        return `
+          <button onclick="selectPlayerForAssign('${p.id}')" class="w-full text-left px-3 py-2 rounded-lg border flex items-center justify-between gap-2 transition ${
+            isCurrent
+              ? 'bg-amber-500/20 border-amber-400 text-amber-200'
+              : 'bg-obsidian-950/70 border-white/10 hover:border-amber-400/60 hover:bg-obsidian-800 text-white'
+          }">
+            <div class="min-w-0">
+              <div class="text-xs font-bold truncate">${escapeHtml(p.name)}</div>
+              <div class="text-[10px] text-gray-400 truncate">${escapeHtml(p.guild || 'No Guild')}${p.note ? ' • ' + escapeHtml(p.note) : ''}</div>
+            </div>
+            <span class="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full ${
+              isCurrent
+                ? 'bg-amber-400 text-obsidian-950'
+                : seed
+                  ? 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/30'
+                  : 'bg-white/5 text-gray-400'
+            }">
+              ${isCurrent ? 'Current Slot' : seed ? `Swap from #${seed}` : 'Unassigned'}
+            </span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    // ---- Discord Markdown Summary & Webhook ----
+    function openDiscordModal() {
+      document.getElementById('discordWebhookUrl').value = state.webhookUrl || '';
+      setDiscordFormat(discordFormat);
+      openModal('discordModal');
+    }
+
+    function setDiscordFormat(fmt) {
+      discordFormat = fmt;
+      ['full', 'dawn', 'groups'].forEach((k) => {
+        const btn = document.getElementById('discFmt-' + k);
+        btn.className = `px-3 py-1.5 rounded-lg text-xs font-bold border transition ${
+          fmt === k
+            ? 'bg-indigo-500 text-white border-indigo-400'
+            : 'bg-obsidian-950 text-gray-300 border-white/10 hover:border-indigo-400/50'
+        }`;
+      });
+      document.getElementById('discordPreviewText').value = buildDiscordMarkdown(fmt);
+    }
+
+    function buildDiscordMarkdown(fmt) {
+      const fmtP = (p) => (!p || p.isTBD ? '*TBD*' : `**${p.name}**${p.guild ? ` \`[${p.guild}]\`` : ''}`);
+      const qf = state.dawn.qf;
+      const sf = state.dawn.sf;
+      const champ = state.dawn.champion;
+
+      const dawnBlock = [
+        '⚔️ **The Dawn — Grand Final Bracket**',
+        `• Afterglow vs Radiance: ${fmtP(getGroupWinnerObj('afterglow'))} vs ${fmtP(getGroupWinnerObj('radiance'))} → ${qf[0] ? fmtP(qf[0]) : '*TBD*'}`,
+        `• Dazzle vs Glitter: ${fmtP(getGroupWinnerObj('dazzle'))} vs ${fmtP(getGroupWinnerObj('glitter'))} → ${qf[1] ? fmtP(qf[1]) : '*TBD*'}`,
+        `• Dew vs Blaze: ${fmtP(getGroupWinnerObj('dew'))} vs ${fmtP(getGroupWinnerObj('blaze'))} → ${qf[2] ? fmtP(qf[2]) : '*TBD*'}`,
+        `• Jade vs Rainbow: ${fmtP(getGroupWinnerObj('jade'))} vs ${fmtP(getGroupWinnerObj('rainbow'))} → ${qf[3] ? fmtP(qf[3]) : '*TBD*'}`,
+        '',
+        '🔥 **Semifinals**',
+        `• Left Finalist: ${sf[0] ? fmtP(sf[0]) : '*TBD*'}`,
+        `• Right Finalist: ${sf[1] ? fmtP(sf[1]) : '*TBD*'}`,
+        '',
+        `👑 **Light Converger (Champion):** ${champ ? fmtP(champ) : '*TBD*'}`,
+      ].join('\n');
+
+      if (fmt === 'dawn') {
+        return `🏆 **Echocalypse: Splendor Tournament**\n\n${dawnBlock}`;
+      }
+
+      if (fmt === 'groups') {
+        const lines = ['🏆 **Echocalypse: Splendor Tournament — Group Stage (Excellence)**', ''];
+        GROUPS.forEach((g) => {
+          const wRank = state.groupWinners[g.id];
+          lines.push(`**${g.name} Group**`);
+          g.ranks.forEach((r) => {
+            const p = state.players[r] || { name: 'TBD', guild: '' };
+            const crown = wRank === r ? ' 👑' : '';
+            lines.push(`\`#${String(r).padStart(2, '0')}\` ${p.name || 'TBD'}${p.guild ? ` [${p.guild}]` : ''}${crown}`);
+          });
+          lines.push('');
+        });
+        return lines.join('\n').trim();
+      }
+
+      // Full Summary
+      const winnersLines = GROUPS.map((g) => {
+        const w = getGroupWinnerObj(g.id);
+        return `• **${g.name}:** ${fmtP(w)}`;
+      }).join('\n');
+
+      return [
+        '🏆 **Echocalypse: Splendor Tournament (Shiny Ceremony)**',
+        '',
+        '✨ **Excellence — 8 Group Winners**',
+        winnersLines,
+        '',
+        dawnBlock,
+      ].join('\n');
+    }
+
+    function copyDiscordMarkdown() {
+      const text = document.getElementById('discordPreviewText').value;
+      const temp = document.createElement('textarea');
+      temp.value = text;
+      document.body.appendChild(temp);
+      temp.select();
+      document.execCommand('copy');
+      temp.remove();
+      showToast('Discord Markdown copied to clipboard!');
+    }
+
+    function toggleWebhookSection() {
+      document.getElementById('discordWebhookSection').classList.toggle('hidden');
+    }
+
+    function saveWebhookUrl(url) {
+      state.webhookUrl = url.trim();
+      saveState();
+    }
+
+    async function sendToDiscordWebhook() {
+      const url = document.getElementById('discordWebhookUrl').value.trim();
+      const content = document.getElementById('discordPreviewText').value;
+      if (!url || !url.startsWith('https://discord.com/api/webhooks/')) {
+        showToast('Please enter a valid Discord Webhook URL.', true);
+        return;
+      }
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ content: content.slice(0, 1990) }),
+        });
+        if (!res.ok) throw new Error('Webhook failed');
+        showToast('Posted bracket summary to Discord!');
+      } catch (e) {
+        showToast('Could not send to webhook. Check the URL.', true);
+      }
+    }
+
+    function copyShareCode() {
+      try {
+        const json = JSON.stringify(state);
+        const encoded = btoa(unescape(encodeURIComponent(json)));
+        const temp = document.createElement('textarea');
+        temp.value = encoded;
+        document.body.appendChild(temp);
+        temp.select();
+        document.execCommand('copy');
+        temp.remove();
+        showToast('Share Code copied to clipboard!');
+      } catch (e) {
+        showToast('Failed to generate Share Code.', true);
+      }
+    }
+
+    function exportJSON() {
+      try {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'echocalypse-splendor-bracket.json';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('Bracket exported as JSON!');
+      } catch (e) {
+        showToast('Failed to export JSON.', true);
+      }
+    }
+
+    function applyImport() {
+      const raw = document.getElementById('importTextarea').value.trim();
+      if (!raw) {
+        showToast('Please paste JSON or a Share Code.', true);
+        return;
+      }
+      try {
+        let parsed;
+        if (raw.startsWith('{')) {
+          parsed = JSON.parse(raw);
+        } else {
+          const decoded = decodeURIComponent(escape(atob(raw)));
+          parsed = JSON.parse(decoded);
+        }
+        if (!parsed.players) throw new Error('Invalid bracket format');
+        state = { ...state, ...parsed };
+        saveState();
+        renderAll();
+        closeModal('importModal');
+        showToast('Bracket loaded successfully!');
+      } catch (e) {
+        showToast('Invalid JSON or Share Code.', true);
+      }
+    }
+
+    function renderAll() {
+      updateTabUI();
+      updateRosterBadge();
+      renderGroupFilterStrip();
+      updateProgressText();
+      renderGroups();
+      renderDawn();
+    }
+
+    // Close modals on Escape key
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        ['pasteModal', 'importModal', 'resetModal', 'rulesModal', 'rosterModal', 'assignModal', 'discordModal'].forEach(closeModal);
+      }
+    });
+
+    initState();
+    renderAll();
+  </script>
+</body>
+</html>
