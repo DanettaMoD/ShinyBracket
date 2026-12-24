@@ -50,7 +50,6 @@
       font-family: 'Inter', sans-serif;
     }
 
-    /* Custom subtle scrollbars */
     ::-webkit-scrollbar {
       width: 8px;
       height: 8px;
@@ -124,7 +123,7 @@
           </div>
         </div>
 
-        <!-- Stage Toggle Tabs (Matching In-Game UI) -->
+        <!-- Stage Toggle Tabs -->
         <div class="flex items-center p-1 rounded-xl bg-obsidian-950/90 border border-white/10 self-start lg:self-auto">
           <button id="tabExcellence" onclick="switchTab('excellence')" class="px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center gap-2">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -198,54 +197,44 @@
 
       <!-- 8 Groups Grid -->
       <div id="groupsGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4"></div>
+
+      <!-- Top 64 Alliance Breakdown Tracker -->
+      <div id="allianceStatsBar" class="glass-panel rounded-2xl p-4 space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-white">Top 64 Alliance Tracker</h3>
+          </div>
+          <span id="allianceTotalCount" class="text-[11px] font-semibold text-gray-400">0 / 64 Players Filled</span>
+        </div>
+        <div id="allianceStatsList" class="flex flex-wrap gap-2 text-xs">
+          <span class="text-gray-500 italic">No players with an alliance assigned yet.</span>
+        </div>
+      </div>
     </section>
 
     <!-- THE DAWN (GRAND FINAL) VIEW -->
     <section id="viewDawn" class="hidden space-y-5">
       <div class="glass-panel rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 class="text-base font-bold text-white flex items-center gap-2">
-            <span class="w-2.5 h-2.5 rounded-full bg-amber-400 shadow-glowGold"></span>
+          <h2 class="text-base font-extrabold text-white flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
             The Dawn — Grand Final Bracket
           </h2>
-          <p class="text-xs text-gray-400 mt-0.5">Click any player card in a matchup to advance them. Changes to Group Winners can be synced instantly.</p>
+          <p class="text-xs text-gray-400 mt-0.5">Click any player card to advance them through the semifinals and crown the <span class="text-amber-300 font-semibold">Light Converger</span>.</p>
         </div>
         <div class="flex items-center gap-2">
-          <button onclick="autoPopulateDawn(true)" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 transition flex items-center gap-1.5">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
-            Auto-Populate from Groups
+          <button onclick="switchTab('excellence')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-obsidian-800 hover:bg-obsidian-700 text-gray-200 border border-white/10 transition">
+            ← Back to Groups
           </button>
-          <button onclick="clearDawnResults()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-obsidian-800 hover:bg-obsidian-700 text-gray-300 border border-white/10 transition">
+          <button onclick="clearDawnResults()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-red-500/15 hover:bg-red-500/25 text-red-300 border border-red-500/30 transition">
             Reset Final Picks
           </button>
         </div>
       </div>
 
-      <!-- Symmetrical Tournament Bracket (Horizontal scroll on small screens) -->
-      <div class="glass-panel rounded-2xl p-4 sm:p-6 overflow-x-auto">
-        <div id="dawnBracket" class="min-w-[1060px] flex items-center justify-between gap-2 relative py-4">
-          <!-- Rendered dynamically by JS -->
-        </div>
-      </div>
-
-      <!-- Quick Pairing Legend -->
-      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
-        <div class="glass-panel rounded-xl p-3 border-l-2 border-l-amber-400">
-          <div class="text-gray-400 font-medium">Left Top QF</div>
-          <div class="font-bold text-white mt-0.5">Afterglow vs Radiance</div>
-        </div>
-        <div class="glass-panel rounded-xl p-3 border-l-2 border-l-amber-400">
-          <div class="text-gray-400 font-medium">Left Bottom QF</div>
-          <div class="font-bold text-white mt-0.5">Dazzle vs Glitter</div>
-        </div>
-        <div class="glass-panel rounded-xl p-3 border-l-2 border-l-red-400">
-          <div class="text-gray-400 font-medium">Right Top QF</div>
-          <div class="font-bold text-white mt-0.5">Dew vs Blaze</div>
-        </div>
-        <div class="glass-panel rounded-xl p-3 border-l-2 border-l-red-400">
-          <div class="text-gray-400 font-medium">Right Bottom QF</div>
-          <div class="font-bold text-white mt-0.5">Jade vs Rainbow</div>
-        </div>
+      <div class="glass-panel rounded-2xl p-4 sm:p-8 overflow-x-auto">
+        <div id="dawnBracket" class="min-w-[980px] flex items-center justify-between gap-2 mx-auto py-4"></div>
       </div>
     </section>
   </main>
@@ -263,9 +252,9 @@
         <button onclick="closeModal('pasteModal')" class="text-gray-400 hover:text-white text-xl leading-none">&times;</button>
       </div>
       <p class="text-xs text-gray-400 leading-relaxed">
-        Paste up to 64 lines below (one player per line). To include a guild/alliance tag, separate it with <code class="text-amber-300 bg-obsidian-950 px-1 rounded">|</code>, <code class="text-amber-300 bg-obsidian-950 px-1 rounded">,</code>, or <code class="text-amber-300 bg-obsidian-950 px-1 rounded">[Guild]</code>. Ranks are automatically sorted into the 8 Excellence groups.
+        Paste up to 64 lines below (one player per line). Format: <code class="text-amber-300 bg-obsidian-950 px-1 rounded">Name | Alliance | Power | Syndicate</code> (Power &amp; Syndicate are optional). Also supports <code class="text-amber-300 bg-obsidian-950 px-1 rounded">[Alliance] Name</code> or comma-separated values.
       </p>
-      <textarea id="pasteTextarea" rows="10" class="w-full rounded-xl bg-obsidian-950 border border-white/10 focus:border-amber-400 focus:outline-none p-3 text-xs font-mono text-gray-200 placeholder-gray-600" placeholder="Kuro | Witch Club&#10;[Sirius] Aether&#10;Vesper, Flame Alliance&#10;..."></textarea>
+      <textarea id="pasteTextarea" rows="10" class="w-full rounded-xl bg-obsidian-950 border border-white/10 focus:border-amber-400 focus:outline-none p-3 text-xs font-mono text-gray-200 placeholder-gray-600" placeholder="Kuro | Witch Club | 92.5M | Crimson&#10;Aether | Sirius | 88M&#10;[LOVE] Vesper"></textarea>
       <div class="flex items-center justify-end gap-2">
         <button onclick="closeModal('pasteModal')" class="px-4 py-2 rounded-lg text-xs font-semibold bg-obsidian-800 hover:bg-obsidian-700 text-gray-300 transition">Cancel</button>
         <button onclick="applyPastedList()" class="px-4 py-2 rounded-lg text-xs font-bold bg-amber-500 hover:bg-amber-400 text-obsidian-950 transition">Apply to Ranks #1–#64</button>
@@ -304,7 +293,7 @@
         <button onclick="clearAllData(); closeModal('resetModal')" class="w-full px-4 py-2.5 rounded-xl text-sm font-bold bg-red-500/20 hover:bg-red-500/30 text-red-300 border border-red-500/40 transition">
           Clear All Slots (Blank #1–#64)
         </button>
-        <button onclick="closeModal('resetModal')" class="w-full px-4 py-2 rounded-xl text-xs font-semibold text-gray-400 hover:text-white transition">
+        <button onclick="closeModal('resetModal')" class="w-full px-4 py-2.5 rounded-xl text-xs font-semibold text-gray-400 hover:text-white transition">
           Cancel
         </button>
       </div>
@@ -362,10 +351,11 @@
             <h4 id="rosterFormTitle" class="text-xs font-bold uppercase tracking-wider text-amber-300">Add New Player</h4>
             <button id="rosterCancelEditBtn" onclick="resetRosterForm()" class="hidden text-[11px] text-gray-400 hover:text-white">Cancel Edit</button>
           </div>
-          <input type="hidden" id="rosterEditId" value="" />
-          <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+          <input id="rosterEditId" type="hidden" />
+          <div class="grid grid-cols-1 sm:grid-cols-5 gap-2.5">
             <input id="rosterNameInput" type="text" placeholder="Player Name *" class="rounded-lg bg-obsidian-900 border border-white/10 focus:border-amber-400 focus:outline-none px-3 py-2 text-xs text-white placeholder-gray-500" />
-            <input id="rosterGuildInput" type="text" placeholder="Guild / Alliance" class="rounded-lg bg-obsidian-900 border border-white/10 focus:border-amber-400 focus:outline-none px-3 py-2 text-xs text-white placeholder-gray-500" />
+            <input id="rosterGuildInput" type="text" placeholder="Alliance (main)" class="rounded-lg bg-obsidian-900 border border-white/10 focus:border-amber-400 focus:outline-none px-3 py-2 text-xs text-white placeholder-gray-500" />
+            <input id="rosterSyndicateInput" type="text" placeholder="Syndicate (optional)" class="rounded-lg bg-obsidian-900 border border-white/10 focus:border-amber-400 focus:outline-none px-3 py-2 text-xs text-white placeholder-gray-500" />
             <input id="rosterNoteInput" type="text" placeholder="Power / Note (optional)" class="rounded-lg bg-obsidian-900 border border-white/10 focus:border-amber-400 focus:outline-none px-3 py-2 text-xs text-white placeholder-gray-500" />
             <button onclick="saveRosterPlayer()" class="rounded-lg bg-amber-500 hover:bg-amber-400 text-obsidian-950 font-bold text-xs px-4 py-2 transition">
               Save Player
@@ -375,7 +365,7 @@
 
         <!-- Bulk Add & Sync Toolbar -->
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-          <input id="rosterSearchInput" type="text" oninput="renderRosterList()" placeholder="Search roster by name, guild, or note..." class="flex-1 rounded-lg bg-obsidian-950 border border-white/10 focus:border-amber-400 focus:outline-none px-3 py-2 text-xs text-white placeholder-gray-500" />
+          <input id="rosterSearchInput" type="text" oninput="renderRosterList()" placeholder="Search roster by name, alliance, syndicate, or note..." class="flex-1 rounded-lg bg-obsidian-950 border border-white/10 focus:border-amber-400 focus:outline-none px-3 py-2 text-xs text-white placeholder-gray-500" />
           <div class="flex items-center gap-2 shrink-0">
             <button onclick="toggleRosterBulk()" class="px-3 py-2 rounded-lg text-xs font-semibold bg-obsidian-800 hover:bg-obsidian-700 text-gray-200 border border-white/10 transition">
               Bulk Add
@@ -388,11 +378,17 @@
 
         <!-- Collapsible Bulk Add Box -->
         <div id="rosterBulkBox" class="hidden bg-obsidian-950/80 border border-white/10 rounded-xl p-4 space-y-2.5">
-          <p class="text-[11px] text-gray-400">Paste one player per line (<code class="text-amber-300">Name | Guild</code> or <code class="text-amber-300">[Guild] Name</code> or just <code class="text-amber-300">Name</code>).</p>
-          <textarea id="rosterBulkTextarea" rows="4" class="w-full rounded-lg bg-obsidian-900 border border-white/10 focus:border-amber-400 focus:outline-none p-2.5 text-xs font-mono text-gray-200 placeholder-gray-600" placeholder="Kuro | Witch Club&#10;[Sirius] Aether"></textarea>
-          <div class="flex justify-end gap-2">
-            <button onclick="toggleRosterBulk()" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-gray-400 hover:text-white">Close</button>
-            <button onclick="applyRosterBulkAdd()" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 hover:bg-amber-400 text-obsidian-950 transition">Add to Roster</button>
+          <p class="text-[11px] text-gray-400">Paste one player per line: <code class="text-amber-300">Name | Alliance | Power | Syndicate</code> (Power &amp; Syndicate are optional). Also supports <code class="text-amber-300">[Alliance] Name</code>.</p>
+          <textarea id="rosterBulkTextarea" rows="4" class="w-full rounded-lg bg-obsidian-900 border border-white/10 focus:border-amber-400 focus:outline-none p-2.5 text-xs font-mono text-gray-200 placeholder-gray-600" placeholder="Kuro | Witch Club | 92.5M | Crimson&#10;Aether | Sirius | 88M&#10;[LOVE] Vesper"></textarea>
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <label class="inline-flex items-center gap-2 text-xs text-gray-300 cursor-pointer select-none">
+              <input id="rosterBulkAssignSeeds" type="checkbox" checked class="rounded border-white/20 bg-obsidian-900 text-amber-500 focus:ring-amber-400" />
+              <span>Also assign in order to Ranks <strong class="text-amber-300">#1–#64</strong></span>
+            </label>
+            <div class="flex justify-end gap-2">
+              <button onclick="toggleRosterBulk()" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-gray-400 hover:text-white">Close</button>
+              <button onclick="applyRosterBulkAdd()" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 hover:bg-amber-400 text-obsidian-950 transition">Add to Roster</button>
+            </div>
           </div>
         </div>
 
@@ -402,7 +398,8 @@
             <thead>
               <tr class="border-b border-white/10 bg-obsidian-900/80 text-[10px] uppercase tracking-wider text-gray-400">
                 <th class="px-3 py-2.5">Player</th>
-                <th class="px-3 py-2.5">Guild</th>
+                <th class="px-3 py-2.5">Alliance</th>
+                <th class="px-3 py-2.5">Syndicate</th>
                 <th class="px-3 py-2.5">Power / Note</th>
                 <th class="px-3 py-2.5">Assigned Seed</th>
                 <th class="px-3 py-2.5 text-right">Actions</th>
@@ -427,7 +424,7 @@
       </div>
       <div class="p-4 space-y-3 flex-1 overflow-y-auto">
         <div class="flex gap-2">
-          <input id="assignSearchInput" type="text" oninput="renderAssignPicker()" placeholder="Filter by player name or guild..." class="flex-1 rounded-lg bg-obsidian-950 border border-white/10 focus:border-amber-400 focus:outline-none px-3 py-2 text-xs text-white placeholder-gray-500" />
+          <input id="assignSearchInput" type="text" oninput="renderAssignPicker()" placeholder="Filter by player name or alliance..." class="flex-1 rounded-lg bg-obsidian-950 border border-white/10 focus:border-amber-400 focus:outline-none px-3 py-2 text-xs text-white placeholder-gray-500" />
           <button onclick="clearSeedSlot()" class="px-3 py-2 rounded-lg text-xs font-semibold bg-red-500/15 hover:bg-red-500/25 text-red-300 border border-red-500/30 transition shrink-0">
             Clear Slot
           </button>
@@ -519,15 +516,15 @@
     ];
 
     let state = {
-      players: {},        // { [rank]: { name: '', guild: '' } }
-      roster: [],         // [{ id, name, guild, note }]
-      groupWinners: {},   // { [groupId]: rank | null }
-      groupBrackets: {},  // { [groupId]: { qf: [null,null,null,null], sf: [null,null], f: null } }
-      groupOpen: {},      // { [groupId]: boolean } (collapsible mini-bracket)
+      players: {},
+      roster: [],
+      groupWinners: {},
+      groupBrackets: {},
+      groupOpen: {},
       dawn: {
-        qf: [null, null, null, null], // indices: 0=A/R, 1=D/G, 2=Dew/Blaze, 3=Jade/Rainbow (holds {name,guild,group})
-        sf: [null, null],             // 0=Left SF, 1=Right SF
-        champion: null,               // Light Converger
+        qf: [null, null, null, null],
+        sf: [null, null],
+        champion: null,
       },
       webhookUrl: '',
       activeTab: 'excellence',
@@ -540,7 +537,7 @@
     function createEmptyPlayers() {
       const p = {};
       for (let r = 1; r <= 64; r++) {
-        p[r] = { name: '', guild: '' };
+        p[r] = { name: '', guild: '', syndicate: '' };
       }
       return p;
     }
@@ -574,11 +571,12 @@
       for (let r = 1; r <= 64; r++) {
         const name = SAMPLE_NAMES[r - 1] || `Player ${r}`;
         const guild = SAMPLE_GUILDS[(r - 1) % SAMPLE_GUILDS.length];
-        state.players[r] = { name, guild };
+        state.players[r] = { name, guild, syndicate: '' };
         state.roster.push({
           id: 'p_' + r + '_' + Date.now(),
           name,
           guild,
+          syndicate: '',
           note: `${(95 - Math.floor(r * 0.8)).toFixed(1)}M PWR`,
         });
       }
@@ -593,7 +591,6 @@
         };
       });
       autoPopulateDawn(false);
-      // Pre-fill demo left & right semifinalists
       state.dawn.sf[0] = getGroupWinnerObj('afterglow');
       state.dawn.sf[1] = getGroupWinnerObj('dew');
       state.dawn.champion = getGroupWinnerObj('dew');
@@ -636,12 +633,14 @@
 
     function openModal(id) {
       const el = document.getElementById(id);
+      if (!el) return;
       el.classList.remove('hidden');
       el.classList.add('flex');
     }
 
     function closeModal(id) {
       const el = document.getElementById(id);
+      if (!el) return;
       el.classList.add('hidden');
       el.classList.remove('flex');
     }
@@ -705,10 +704,10 @@
     }
 
     function updatePlayer(rank, field, value) {
-      if (!state.players[rank]) state.players[rank] = { name: '', guild: '' };
+      if (!state.players[rank]) state.players[rank] = { name: '', guild: '', syndicate: '' };
       state.players[rank][field] = value;
-      // Keep Dawn synced if this player is a group winner
       saveState();
+      renderAllianceStats();
     }
 
     function crownGroupWinner(groupId, rank) {
@@ -733,10 +732,11 @@
       if (!rank) return;
       if (!state.groupBrackets[groupId]) state.groupBrackets[groupId] = createEmptyGroupBracket();
       const gb = state.groupBrackets[groupId];
-      gb[round][idx] = rank;
       if (round === 'f') {
         gb.f = rank;
         state.groupWinners[groupId] = rank;
+      } else {
+        gb[round][idx] = rank;
       }
       saveState();
       renderGroupFilterStrip();
@@ -790,7 +790,7 @@
               <input
                 type="text"
                 value="${escapeHtml(p.guild)}"
-                placeholder="Guild"
+                placeholder="Alliance"
                 oninput="updatePlayer(${r}, 'guild', this.value)"
                 class="w-16 sm:w-20 bg-obsidian-900/80 rounded px-1.5 py-0.5 text-[10px] text-gray-300 placeholder-gray-600 border border-white/5 focus:border-amber-400/50 focus:outline-none"
               />
@@ -818,7 +818,6 @@
           `;
         }).join('');
 
-        // Mini-bracket matchups: Standard seeding (0v7, 3v4, 1v6, 2v5)
         const r = g.ranks;
         const pLabel = (rank) => {
           if (!rank) return '<span class="text-gray-600 italic">TBD</span>';
@@ -921,7 +920,6 @@
     }
 
     function autoPopulateDawn(notify = false) {
-      // Nothing overrides manual picks unless needed; we refresh QF slots via getGroupWinnerObj
       saveState();
       if (state.activeTab === 'dawn') renderDawn();
       if (notify) {
@@ -946,7 +944,6 @@
       }
       if (round === 'qf') {
         state.dawn.qf[idx] = playerObj;
-        // Clear downstream if changed
         const sfIdx = idx < 2 ? 0 : 1;
         if (state.dawn.sf[sfIdx] && state.dawn.sf[sfIdx].groupId !== playerObj.groupId) {
           state.dawn.sf[sfIdx] = null;
@@ -1000,6 +997,7 @@
 
     function renderDawn() {
       const container = document.getElementById('dawnBracket');
+      if (!container) return;
       const gAfterglow = getGroupWinnerObj('afterglow');
       const gRadiance  = getGroupWinnerObj('radiance');
       const gDazzle    = getGroupWinnerObj('dazzle');
@@ -1150,8 +1148,12 @@
       const lines = raw.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
       for (let i = 0; i < Math.min(64, lines.length); i++) {
         const parsed = parsePlayerLine(lines[i]);
-        state.players[i + 1] = { name: parsed.name, guild: parsed.guild };
-        upsertRosterPlayer(parsed.name, parsed.guild);
+        state.players[i + 1] = {
+          name: parsed.name,
+          guild: parsed.guild,
+          syndicate: parsed.syndicate,
+        };
+        upsertRosterPlayer(parsed.name, parsed.guild, parsed.note, parsed.syndicate);
       }
       saveState();
       renderAll();
@@ -1159,37 +1161,52 @@
       showToast(`Imported ${Math.min(64, lines.length)} players into groups & Saved Roster!`);
     }
 
-    // ---- Saved Player Roster Helpers ----
     function parsePlayerLine(line) {
       let name = line;
       let guild = '';
+      let note = '';
+      let syndicate = '';
       const bracketMatch = line.match(/^\[([^\]]+)\]\s*(.+)$/);
       if (bracketMatch) {
         guild = bracketMatch[1].trim();
-        name = bracketMatch[2].trim();
+        const rest = bracketMatch[2].trim();
+        if (rest.includes('|')) {
+          const parts = rest.split('|').map((s) => s.trim());
+          name = parts[0] || '';
+          note = parts[1] || '';
+          syndicate = parts[2] || '';
+        } else {
+          name = rest;
+        }
       } else if (line.includes('|')) {
-        const parts = line.split('|');
-        name = parts[0].trim();
-        guild = (parts[1] || '').trim();
+        const parts = line.split('|').map((s) => s.trim());
+        name = parts[0] || '';
+        guild = parts[1] || '';
+        note = parts[2] || '';
+        syndicate = parts[3] || '';
       } else if (line.includes(',')) {
-        const parts = line.split(',');
-        name = parts[0].trim();
-        guild = (parts[1] || '').trim();
+        const parts = line.split(',').map((s) => s.trim());
+        name = parts[0] || '';
+        guild = parts[1] || '';
+        note = parts[2] || '';
+        syndicate = parts[3] || '';
       }
-      return { name, guild };
+      return { name, guild, note, syndicate };
     }
 
-    function upsertRosterPlayer(name, guild, note = '') {
+    function upsertRosterPlayer(name, guild, note = '', syndicate = '') {
       if (!name) return;
       const existing = state.roster.find((p) => p.name.toLowerCase() === name.toLowerCase());
       if (existing) {
         if (guild) existing.guild = guild;
         if (note) existing.note = note;
+        if (syndicate) existing.syndicate = syndicate;
       } else {
         state.roster.push({
           id: 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
           name,
           guild: guild || '',
+          syndicate: syndicate || '',
           note: note || '',
         });
       }
@@ -1220,6 +1237,7 @@
       document.getElementById('rosterEditId').value = '';
       document.getElementById('rosterNameInput').value = '';
       document.getElementById('rosterGuildInput').value = '';
+      document.getElementById('rosterSyndicateInput').value = '';
       document.getElementById('rosterNoteInput').value = '';
       document.getElementById('rosterFormTitle').textContent = 'Add New Player';
       document.getElementById('rosterCancelEditBtn').classList.add('hidden');
@@ -1229,6 +1247,7 @@
       const id = document.getElementById('rosterEditId').value;
       const name = document.getElementById('rosterNameInput').value.trim();
       const guild = document.getElementById('rosterGuildInput').value.trim();
+      const syndicate = document.getElementById('rosterSyndicateInput').value.trim();
       const note = document.getElementById('rosterNoteInput').value.trim();
       if (!name) {
         showToast('Player name is required.', true);
@@ -1239,6 +1258,7 @@
         if (item) {
           item.name = name;
           item.guild = guild;
+          item.syndicate = syndicate;
           item.note = note;
         }
         showToast(`Updated ${name} in roster.`);
@@ -1247,6 +1267,7 @@
           id: 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
           name,
           guild,
+          syndicate,
           note,
         });
         showToast(`Added ${name} to roster.`);
@@ -1263,6 +1284,7 @@
       document.getElementById('rosterEditId').value = item.id;
       document.getElementById('rosterNameInput').value = item.name;
       document.getElementById('rosterGuildInput').value = item.guild || '';
+      document.getElementById('rosterSyndicateInput').value = item.syndicate || '';
       document.getElementById('rosterNoteInput').value = item.note || '';
       document.getElementById('rosterFormTitle').textContent = `Editing: ${item.name}`;
       document.getElementById('rosterCancelEditBtn').classList.remove('hidden');
@@ -1283,17 +1305,31 @@
     function applyRosterBulkAdd() {
       const raw = document.getElementById('rosterBulkTextarea').value.trim();
       if (!raw) return;
+      const assignSeeds = document.getElementById('rosterBulkAssignSeeds').checked;
       const lines = raw.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-      lines.forEach((line) => {
+      lines.forEach((line, idx) => {
         const p = parsePlayerLine(line);
-        upsertRosterPlayer(p.name, p.guild);
+        upsertRosterPlayer(p.name, p.guild, p.note, p.syndicate);
+        if (assignSeeds && idx < 64) {
+          state.players[idx + 1] = {
+            name: p.name,
+            guild: p.guild || '',
+            syndicate: p.syndicate || '',
+          };
+        }
       });
       document.getElementById('rosterBulkTextarea').value = '';
       toggleRosterBulk();
       saveState();
       updateRosterBadge();
       renderRosterList();
-      showToast(`Added/updated ${lines.length} players in roster.`);
+      renderGroups();
+      renderAllianceStats();
+      showToast(
+        assignSeeds
+          ? `Added ${lines.length} players & assigned Ranks #1–#${Math.min(64, lines.length)}!`
+          : `Added/updated ${lines.length} players in roster.`
+      );
     }
 
     function syncBracketToRoster() {
@@ -1303,7 +1339,7 @@
         if (p && p.name && !p.name.startsWith('Rank #')) {
           const exists = state.roster.some((x) => x.name.toLowerCase() === p.name.toLowerCase());
           if (!exists) added++;
-          upsertRosterPlayer(p.name, p.guild);
+          upsertRosterPlayer(p.name, p.guild, '', p.syndicate || '');
         }
       }
       saveState();
@@ -1323,12 +1359,15 @@
 
     function assignPlayerToRank(rosterPlayer, targetRank) {
       const existingRank = getAssignedSeedForPlayer(rosterPlayer.name);
-      const currentOccupant = state.players[targetRank] ? { ...state.players[targetRank] } : { name: '', guild: '' };
+      const currentOccupant = state.players[targetRank] ? { ...state.players[targetRank] } : { name: '', guild: '', syndicate: '' };
 
-      state.players[targetRank] = { name: rosterPlayer.name, guild: rosterPlayer.guild || '' };
+      state.players[targetRank] = {
+        name: rosterPlayer.name,
+        guild: rosterPlayer.guild || '',
+        syndicate: rosterPlayer.syndicate || '',
+      };
 
       if (existingRank && existingRank !== targetRank) {
-        // Swap occupants
         state.players[existingRank] = currentOccupant;
         showToast(`Swapped ${rosterPlayer.name} (#${existingRank}) ↔ #${targetRank}!`);
       } else {
@@ -1336,6 +1375,7 @@
       }
       saveState();
       renderGroups();
+      renderAllianceStats();
       renderDawn();
     }
 
@@ -1345,11 +1385,12 @@
       const filtered = state.roster.filter((p) =>
         p.name.toLowerCase().includes(query) ||
         (p.guild || '').toLowerCase().includes(query) ||
+        (p.syndicate || '').toLowerCase().includes(query) ||
         (p.note || '').toLowerCase().includes(query)
       );
 
       if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="5" class="px-3 py-6 text-center text-gray-500 italic">No saved players found. Add one above or click "Sync Current Bracket → Roster".</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" class="px-3 py-6 text-center text-gray-500 italic">No saved players found. Add one above or click "Sync Current Bracket → Roster".</td></tr>`;
         return;
       }
 
@@ -1362,7 +1403,8 @@
         return `
           <tr class="hover:bg-white/5 transition">
             <td class="px-3 py-2 font-bold text-white">${escapeHtml(p.name)}</td>
-            <td class="px-3 py-2 text-gray-300">${escapeHtml(p.guild || '—')}</td>
+            <td class="px-3 py-2 text-amber-200/90 font-medium">${escapeHtml(p.guild || '—')}</td>
+            <td class="px-3 py-2 text-gray-300">${escapeHtml(p.syndicate || '—')}</td>
             <td class="px-3 py-2 text-gray-400">${escapeHtml(p.note || '—')}</td>
             <td class="px-3 py-2">
               <div class="flex items-center gap-2">
@@ -1383,7 +1425,6 @@
       }).join('');
     }
 
-    // ---- Quick Assign / Swap Seed Picker Modal ----
     function openAssignModal(rank) {
       assignTargetRank = rank;
       document.getElementById('assignTargetRankLabel').textContent = `#${rank}`;
@@ -1394,9 +1435,10 @@
 
     function clearSeedSlot() {
       if (!assignTargetRank) return;
-      state.players[assignTargetRank] = { name: '', guild: '' };
+      state.players[assignTargetRank] = { name: '', guild: '', syndicate: '' };
       saveState();
       renderGroups();
+      renderAllianceStats();
       renderDawn();
       closeModal('assignModal');
       showToast(`Cleared Seed #${assignTargetRank}.`);
@@ -1413,7 +1455,9 @@
       const list = document.getElementById('assignPickerList');
       const query = (document.getElementById('assignSearchInput').value || '').trim().toLowerCase();
       const filtered = state.roster.filter((p) =>
-        p.name.toLowerCase().includes(query) || (p.guild || '').toLowerCase().includes(query)
+        p.name.toLowerCase().includes(query) ||
+        (p.guild || '').toLowerCase().includes(query) ||
+        (p.syndicate || '').toLowerCase().includes(query)
       );
 
       if (filtered.length === 0) {
@@ -1432,7 +1476,7 @@
           }">
             <div class="min-w-0">
               <div class="text-xs font-bold truncate">${escapeHtml(p.name)}</div>
-              <div class="text-[10px] text-gray-400 truncate">${escapeHtml(p.guild || 'No Guild')}${p.note ? ' • ' + escapeHtml(p.note) : ''}</div>
+              <div class="text-[10px] text-gray-400 truncate">${escapeHtml(p.guild || 'No Alliance')}${p.syndicate ? ' / ' + escapeHtml(p.syndicate) : ''}${p.note ? ' • ' + escapeHtml(p.note) : ''}</div>
             </div>
             <span class="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full ${
               isCurrent
@@ -1448,7 +1492,6 @@
       }).join('');
     }
 
-    // ---- Discord Markdown Summary & Webhook ----
     function openDiscordModal() {
       document.getElementById('discordWebhookUrl').value = state.webhookUrl || '';
       setDiscordFormat(discordFormat);
@@ -1507,7 +1550,6 @@
         return lines.join('\n').trim();
       }
 
-      // Full Summary
       const winnersLines = GROUPS.map((g) => {
         const w = getGroupWinnerObj(g.id);
         return `• **${g.name}:** ${fmtP(w)}`;
@@ -1580,20 +1622,14 @@
     }
 
     function exportJSON() {
-      try {
-        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'echocalypse-splendor-bracket.json';
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        URL.revokeObjectURL(url);
-        showToast('Bracket exported as JSON!');
-      } catch (e) {
-        showToast('Failed to export JSON.', true);
-      }
+      const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(state, null, 2));
+      const a = document.createElement('a');
+      a.setAttribute('href', dataStr);
+      a.setAttribute('download', 'echocalypse_splendor_bracket.json');
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      showToast('Exported bracket JSON!');
     }
 
     function applyImport() {
@@ -1610,15 +1646,65 @@
           const decoded = decodeURIComponent(escape(atob(raw)));
           parsed = JSON.parse(decoded);
         }
-        if (!parsed.players) throw new Error('Invalid bracket format');
-        state = { ...state, ...parsed };
-        saveState();
-        renderAll();
-        closeModal('importModal');
-        showToast('Bracket loaded successfully!');
+        if (parsed && parsed.players) {
+          state = { ...state, ...parsed };
+          if (!Array.isArray(state.roster)) state.roster = [];
+          saveState();
+          renderAll();
+          closeModal('importModal');
+          showToast('Bracket imported successfully!');
+        } else {
+          showToast('Invalid bracket data format.', true);
+        }
       } catch (e) {
-        showToast('Invalid JSON or Share Code.', true);
+        showToast('Could not parse JSON or Share Code.', true);
       }
+    }
+
+    function renderAllianceStats() {
+      const listEl = document.getElementById('allianceStatsList');
+      const totalEl = document.getElementById('allianceTotalCount');
+      if (!listEl || !totalEl) return;
+
+      const counts = {};
+      let filled = 0;
+
+      for (let r = 1; r <= 64; r++) {
+        const p = state.players[r];
+        if (!p || !p.name || !p.name.trim()) continue;
+        filled++;
+        const alliance = (p.guild || '').trim() || 'Unassigned';
+        if (!counts[alliance]) {
+          counts[alliance] = { total: 0, syndicates: {} };
+        }
+        counts[alliance].total++;
+        const syn = (p.syndicate || '').trim();
+        if (syn) {
+          counts[alliance].syndicates[syn] = (counts[alliance].syndicates[syn] || 0) + 1;
+        }
+      }
+
+      totalEl.textContent = `${filled} / 64 Players Filled`;
+
+      const sorted = Object.entries(counts).sort((a, b) => b[1].total - a[1].total);
+      if (sorted.length === 0) {
+        listEl.innerHTML = `<span class="text-gray-500 italic">No players with an alliance assigned yet.</span>`;
+        return;
+      }
+
+      listEl.innerHTML = sorted.map(([alliance, data]) => {
+        const synEntries = Object.entries(data.syndicates).sort((a, b) => b[1] - a[1]);
+        const synText = synEntries.length > 0
+          ? `<span class="text-[10px] text-gray-400 ml-1">(${synEntries.map(([s, c]) => `${escapeHtml(s)}: ${c}`).join(', ')})</span>`
+          : '';
+        return `
+          <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-obsidian-950 border border-white/10">
+            <span class="font-bold text-amber-300">${escapeHtml(alliance)}</span>
+            <span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-200 text-[10px] font-extrabold">${data.total}</span>
+            ${synText}
+          </div>
+        `;
+      }).join('');
     }
 
     function renderAll() {
@@ -1627,10 +1713,10 @@
       renderGroupFilterStrip();
       updateProgressText();
       renderGroups();
+      renderAllianceStats();
       renderDawn();
     }
 
-    // Close modals on Escape key
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         ['pasteModal', 'importModal', 'resetModal', 'rulesModal', 'rosterModal', 'assignModal', 'discordModal'].forEach(closeModal);
