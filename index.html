@@ -503,17 +503,70 @@
       { id: 'rainbow',   name: 'Rainbow',   color: 'violet', ranks: [8, 16, 24, 32, 40, 48, 56, 64] },
     ];
 
-    const SAMPLE_GUILDS = ['Witch Club', 'Flame Ally', 'Sirius', 'LOVE', 'Astral', 'Crimson', 'Eclipse', 'Valkyrie'];
-    const SAMPLE_NAMES = [
-      'ShadowChaos', 'MantouQAQ', 'TaichungKiki', 'FearlessTale', 'GlacierWinter', 'WitchVidel', 'AnnihilAngel', 'Zetsu',
-      'NyxWalker', 'Solstice', 'VelvetFury', 'Kurogane', 'Aurelia', 'Sable', 'Chronos', 'Elysium',
-      'Vespera', 'Lumina', 'Obsidian', 'Zephyr', 'CrimsonRose', 'SilverFang', 'Astralis', 'Duskborne',
-      'Ember', 'Frostbyte', 'Gilded', 'Hollow', 'Iris', 'Jester', 'Kestrel', 'Lyra',
-      'Mirage', 'Nocturne', 'Onyx', 'Prism', 'Quill', 'Raven', 'Scythe', 'Tempest',
-      'Umbra', 'Valkyr', 'Wraith', 'Xenon', 'Yuki', 'Zenith', 'Atlas', 'Breeze',
-      'Cipher', 'Drift', 'Echo', 'Flare', 'Gale', 'Halo', 'Ion', 'Jadeite',
-      'Kite', 'Lotus', 'Mist', 'Nova', 'Orchid', 'Pulse', 'Quartz', 'Rift'
-    ];
+    const SAMPLE_PLAYERS_RAW = `HaBana | HUNTER | 39178M
+EyeCandy | HUNTER | 80945M
+F2P4EVER | HUNTER | 18449M
+IraDemon#3 | HUNTER | 37428M
+Aphrodia | Eclipse | 57397M
+Hielito | HUNTER | 55420M
+LuluTree | HUNTER | 20420M
+Morgoth | CrimsonSigil | 51946M
+Hwaran | HUNTER | 28085M
+ChaoticNyx | HUNTER | 36149M
+xccctz | HUNTER | 22039M
+嫌疑人X | Valor | 23181M
+Darwin | Eclipse | 33678M
+TTLI | Eclipse | 27464M
+Heinkel | HUNTER | 18842M
+BlueAurora | Valor | 22518M
+Mesa | CrimsonSigil | 22980M
+Silvia | HENTAI | 17125M
+SolDemon | HUNTER | 27346M
+ЭринКу | Eclipse | 18741M
+Birb | HUNTER | 14663M
+DoRa | HUNTER | 17725M
+AkariHK | CrimsonSigil | 13205M
+Pudding | Eclipse | 19429M
+xAli | HUNTER | 30420M
+NickTang | CrimsonSigil | 15842M
+Momochan | HUNTER | 20996M
+SethWise | CrimsonSigil | 10308M
+Hirø | CrimsonSigil | 21641M
+Hxm | Valor | 22770M
+slim | CrimsonSigil | 15349M
+AshaeL | HENTAI | 15331M
+Huevito | HUNTER | 16059M
+Hsnepudding | HUNTER | 17052M
+Valacina | Eclipse | 23723M
+Perhaps | HUNTER | 21596M
+Aoiツ | Valor | 22156M
+Haoyuie | HUNTER | 20576M
+TheCheese | HENTAI | 9986M
+Haxen | HUNTER | 19739M
+时光龙骑士 | CrimsonSigil | 17052M
+嘟嘟～你好坏 | HENTAI | 12166M
+Vortimer | HUNTER | 11687M
+AbbyLowe | Asgard | 12682M
+Likyouww | CrimsonSigil | 11781M
+Craft#1 | HUNTER | 14239M
+VYNORA | HUNTER | 18828M
+ダイキ12 | HENTAI | 8898M
+MikaHan | HUNTER | 15072M
+Lanisara | CrimsonSigil | 22319M
+Lier | HUNTER | 16668M
+nekopoi69 | HUNTER | 13157M
+DrCoconoot | HUNTER | 20500M
+Mikasa | SoLo | 16515M
+坎特蕾拉 | HUNTER | 22287M
+Neverine | Eclipse | 12249M
+zjhaha | Eclipse | 16045M
+Hilderan | HUNTER | 15456M
+ItachiBr | Eclipse | 12253M
+梦境疾风 | CrimsonSigil | 14013M
+OoAXEoO | Valor | 13578M
+Rena#3 | CrimsonSigil | 13291M
+Cerelia | HUNTER | 14788M
+RockMarsh | CrimsonSigil | 8663M`;
 
     let state = {
       players: {},
@@ -568,35 +621,28 @@
     function loadSampleData(notify = true) {
       state.players = {};
       state.roster = [];
-      for (let r = 1; r <= 64; r++) {
-        const name = SAMPLE_NAMES[r - 1] || `Player ${r}`;
-        const guild = SAMPLE_GUILDS[(r - 1) % SAMPLE_GUILDS.length];
-        state.players[r] = { name, guild, syndicate: '' };
+      const lines = SAMPLE_PLAYERS_RAW.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      for (let r = 1; r <= Math.min(64, lines.length); r++) {
+        const parsed = parsePlayerLine(lines[r - 1]);
+        state.players[r] = { name: parsed.name, guild: parsed.guild, syndicate: parsed.syndicate || '' };
         state.roster.push({
           id: 'p_' + r + '_' + Date.now(),
-          name,
-          guild,
-          syndicate: '',
-          note: `${(95 - Math.floor(r * 0.8)).toFixed(1)}M PWR`,
+          name: parsed.name,
+          guild: parsed.guild,
+          syndicate: parsed.syndicate || '',
+          note: parsed.note || '',
         });
       }
       state.groupWinners = {};
       state.groupBrackets = {};
       GROUPS.forEach((g) => {
-        state.groupWinners[g.id] = g.ranks[0];
-        state.groupBrackets[g.id] = {
-          qf: [g.ranks[0], g.ranks[1], g.ranks[2], g.ranks[3]],
-          sf: [g.ranks[0], g.ranks[2]],
-          f: g.ranks[0],
-        };
+        state.groupWinners[g.id] = null;
+        state.groupBrackets[g.id] = createEmptyGroupBracket();
       });
-      autoPopulateDawn(false);
-      state.dawn.sf[0] = getGroupWinnerObj('afterglow');
-      state.dawn.sf[1] = getGroupWinnerObj('dew');
-      state.dawn.champion = getGroupWinnerObj('dew');
+      state.dawn = { qf: [null, null, null, null], sf: [null, null], champion: null };
       saveState();
       renderAll();
-      if (notify) showToast('Sample 64-player bracket loaded!');
+      if (notify) showToast('Loaded your 64-player sample bracket!');
     }
 
     function clearAllData(notify = true) {
